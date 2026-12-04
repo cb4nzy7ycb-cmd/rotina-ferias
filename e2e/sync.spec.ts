@@ -1,0 +1,150 @@
+// Sync com o repositório privado do GitHub, contra um GitHub falso (nenhum pedido sai para a internet).
+import { test, expect, abrirReal, fecharPainel, fazerCheckin, linha } from './base';
+import { GitHubFalso } from './github-falso';
+import { gerarDemo } from '../src/dados/demo';
+import { TIPOS_DE_CONFIG, type Evento } from '../src/dados/tipos';
+import { paredeParaEpoch } from '../src/regras/tempo';
+
+const TOKEN = 'github_pat_TESTE_nao_e_real_123';
+
+async function configurar(page: import('@playwright/test').Page, esperado: RegExp = /^Acesso ok/) {
+  await page.goto('./#/ajustes');
+  await page.getByLabel('Usuário do GitHub').fill('luca');
+  await page.getByLabel('Repositório de dados').fill('rotina-ferias-dados');
+  await page.getByLabel('Token de acesso').fill(TOKEN);
+  await page.getByRole('button', { name: 'Testar e salvar' }).click();
+  await expect(page.getByRole('status').filter({ hasText: esperado })).toBeVisible();
+}
+
+const semErrosDeRede = (erros: string[], re: RegExp) => { for (let i = erros.length - 1; i >= 0; i--) if (re.test(erros[i])) erros.splice(i, 1); };
+
+test.describe('Sync com o GitHub', () => {
+  // 404 (arquivo ainda não existe), 409/422 (conflito) e 401 são respostas esperadas da API; o Chrome as loga como erro
+  test.afterEach(({ erros }) => semErrosDeRede(erros, /Failed to load resource: the server responded with a status of (401|404|409|422)/));
+  test('SYNC-H1 configurar envia config, resumo e README; check-in sobe no dia certo; o token só vai no cabeçalho', async ({ page }) => {
+    const gh = new GitHubFalso();
+    await gh.instalar(page);
+    await abrirReal(page, '2026-12-07 05:50');
+    await fecharPainel(page);
+    await configurar(page);
+    await expect.poll(() => [...gh.arquivos.keys()].sort()).toEqual(['README.md', 'config/eventos.json', 'resumo.json']);
+    expect(gh.json('config/eventos.json').eventos).toHaveLength(8);
+
+    await page.getByRole('button', { name: 'Voltar' }).click();
+    await page.getByRole('button', { name: 'Acordei: check-in de Despertar' }).click();
+    await fazerCheckin(page, 'Acordei');
+    await page.goto('./#/ajustes');
+    await page.getByRole('button', { name: 'Sincronizar agora' }).click();
+    await expect.poll(() => gh.json('dias/2026-12-07.json')?.eventos?.map((e: Evento) => e.tipo)).toEqual(['checkin']);
+    expect(gh.json('dias/2026-12-07.json').resumo.checkins.despertar.hora).toBe('05:50');
+
+    for (const p of gh.pedidos) expect(new URL(p.url).host).toBe('api.github.com');
+    expect(gh.pedidos.every((p) => p.auth === `Bearer ${TOKEN}`)).toBe(true);
+    for (const [, a] of gh.arquivos) expect(a.texto).not.toContain(TOKEN);
+  });
+
+  test('SYNC-E1 token inválido: mensagem clara e nada salvo', async ({ page }) => {
+    const gh = new GitHubFalso();
+    gh.statusForcado = 401;
+    await gh.instalar(page);
+    await abrirReal(page, '2026-12-07 10:00');
+    await fecharPainel(page);
+    await configurar(page, /Falhou: token inválido ou expirado/);
+    await expect(page.getByRole('button', { name: 'Sincronizar agora' })).toBeDisabled();
+  });
+
+  test('SYNC-E2 repositório público: recusa e explica', async ({ page }) => {
+    const gh = new GitHubFalso();
+    gh.repo.private = false;
+    await gh.instalar(page);
+    await abrirReal(page, '2026-12-07 10:00');
+    await fecharPainel(page);
+    await configurar(page, /O repositório é público: os dados não foram enviados/);
+    await page.waitForTimeout(500);
+    expect(gh.arquivos.size).toBe(0);
+    expect(gh.pedidos.filter((p) => p.metodo === 'PUT')).toHaveLength(0);
+    await expect(page.getByRole('button', { name: 'Sincronizar agora' })).toBeDisabled();
+  });
+
+  test('SYNC-E3 aparelho novo (reinstalação): ao salvar o token, o histórico volta e o resumo remoto não regride', async ({ page }) => {
+    const gh = new GitHubFalso();
+    // histórico de 11 dias vindo de outro aparelho
+    const agora = paredeParaEpoch(2026, 12, 18, 19, 40, 'America/Cuiaba');
+    const hist = gerarDemo('meio', agora).filter((e) => e.dia < '2026-12-18');
+    gh.colocar('config/eventos.json', JSON.stringify({ formato: 1, eventos: hist.filter((e) => TIPOS_DE_CONFIG.has(e.tipo)) }));
+    const dias = new Set(hist.filter((e) => !TIPOS_DE_CONFIG.has(e.tipo)).map((e) => e.dia));
+    for (const d of dias) gh.colocar(`dias/${d}.json`, JSON.stringify({ formato: 1, dia: d, eventos: hist.filter((e) => e.dia === d && !TIPOS_DE_CONFIG.has(e.tipo)) }));
+    gh.colocar('resumo.json', JSON.stringify({ formato: 1, xpTotal: 4000, diaDoPrograma: 11 }));
+    gh.colocar('README.md', 'x');
+    await gh.instalar(page);
+
+    await abrirReal(page, '2026-12-18 19:40');
+    await fecharPainel(page);
+    await configurar(page, /Acesso ok: repositório privado, leitura e escrita\. \d+ registro\(s\) trazidos do GitHub\./);
+    // o XP restaurado sobe de nível e de rank: uma celebração só, com o valor final
+    const cel = page.getByRole('dialog', { name: /^(Nível \d+|Rank [A-S])$/ });
+    await expect(cel).toHaveAccessibleName('Rank D');
+    await cel.getByRole('button', { name: 'Continuar' }).click();
+    await page.waitForTimeout(500);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Voltar' }).click();
+    await expect(page.getByRole('button', { name: 'qua 16, cumprido' })).toBeVisible();
+    await page.getByRole('button', { name: 'Semana 1' }).click();
+    await expect(page.getByRole('button', { name: 'sex 11, não cumprido' })).toBeVisible();
+    await page.getByRole('button', { name: 'Ir para hoje' }).click();
+    await expect.poll(() => gh.json('resumo.json')?.xpTotal ?? 0).toBeGreaterThan(3000);
+    // nenhum dia remoto perdeu eventos
+    for (const d of dias) {
+      const n = hist.filter((e) => e.dia === d && !TIPOS_DE_CONFIG.has(e.tipo)).length;
+      expect(gh.json(`dias/${d}.json`).eventos.length, d).toBeGreaterThanOrEqual(n);
+    }
+  });
+
+  test('SYNC-E4 conflito: outro aparelho mexeu no mesmo dia; a união mantém os dois lados', async ({ page }) => {
+    const gh = new GitHubFalso();
+    await gh.instalar(page);
+    await abrirReal(page, '2026-12-07 05:50');
+    await fecharPainel(page);
+    await configurar(page);
+    await page.getByRole('button', { name: 'Voltar' }).click();
+    await page.getByRole('button', { name: 'Acordei: check-in de Despertar' }).click();
+    await fazerCheckin(page, 'Acordei');
+    await page.goto('./#/ajustes');
+    await page.getByRole('button', { name: 'Sincronizar agora' }).click();
+    await expect.poll(() => gh.json('dias/2026-12-07.json')?.eventos?.length).toBe(1);
+
+    // outro aparelho lança 60 min de Leitura no mesmo dia
+    const remoto = gh.json('dias/2026-12-07.json');
+    const em = paredeParaEpoch(2026, 12, 7, 6, 0, 'America/Cuiaba');
+    remoto.eventos.push({ id: '01KCR0000000000000OUTRO001', tipo: 'tempo_manual', em, dia: '2026-12-07', v: 1, origem: 'manual', p: { alvo: { missao: 'leitura' }, minutos: 60 } });
+    gh.colocar('dias/2026-12-07.json', JSON.stringify(remoto));
+
+    await page.getByRole('button', { name: 'Voltar' }).click();
+    await linha(page, 'Inglês').click();
+    await page.getByRole('button', { name: /Lançar tempo à mão/ }).click();
+    await page.getByRole('dialog', { name: 'Lançar tempo: Inglês' }).getByRole('button', { name: 'Lançar 30 min' }).click();
+    await page.goto('./#/ajustes');
+    await page.getByRole('button', { name: 'Sincronizar agora' }).click();
+    await expect.poll(() => gh.json('dias/2026-12-07.json')?.eventos?.length).toBe(3);
+    await page.getByRole('button', { name: 'Voltar' }).click();
+    await expect(linha(page, 'Leitura')).toHaveAccessibleName(/^Leitura, 1 h de 2 h/);
+  });
+
+  test('SYNC-E5 sem rede: fica na fila e envia quando a rede volta', async ({ page, context, erros }) => {
+    const gh = new GitHubFalso();
+    await gh.instalar(page);
+    await abrirReal(page, '2026-12-07 10:00');
+    await fecharPainel(page);
+    await configurar(page);
+    await context.setOffline(true);
+    await page.getByRole('button', { name: 'Voltar' }).click();
+    await linha(page, 'Direito').click();
+    await page.getByRole('button', { name: /Lançar tempo à mão/ }).click();
+    await page.getByRole('dialog', { name: 'Lançar tempo: Direito' }).getByRole('button', { name: 'Lançar 30 min' }).click();
+    await page.goto('./#/ajustes');
+    await expect(page.getByText('Sem rede, na fila')).toBeVisible();
+    semErrosDeRede(erros, /ERR_INTERNET_DISCONNECTED/);
+    await context.setOffline(false);
+    await expect.poll(() => gh.json('dias/2026-12-07.json')?.eventos?.length ?? 0, { timeout: 10_000 }).toBe(1);
+  });
+});

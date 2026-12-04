@@ -1,0 +1,74 @@
+// S16 Perfil: nível, XP, rank, seis atributos, sequência, passes, banco de horas.
+import { ChevronRight, Settings, ShieldAlert, PiggyBank } from 'lucide-preact';
+import { useEstado } from '../dados/store';
+import { useSync } from '../dados/sync';
+import { LevelBlock, AttributeBar, StatTile, SyncIndicator } from '../ui/Status';
+import { Button } from '../ui/Button';
+import { ir } from '../app/estado-ui';
+import { tituloMissao } from '../app/util';
+import { dataNumerica, fmtMin } from '../regras/tempo';
+import type { Atributo } from '../dados/tipos';
+import { ATRIBUTOS } from '../ui/icons';
+
+function haQuanto(t: number | null, agora: number) {
+  if (!t) return undefined;
+  const m = Math.round((agora - t) / 60_000);
+  return m < 1 ? 'agora' : m < 60 ? `há ${m} min` : m < 1440 ? `há ${Math.round(m / 60)} h` : `há ${Math.round(m / 1440)} d`;
+}
+
+export function Perfil() {
+  const e = useEstado();
+  const s = useSync();
+  const attrs = Object.keys(ATRIBUTOS) as Atributo[];
+  const max = Math.max(10, ...attrs.map((a) => e.atributos[a]));
+  const diasFechados = [...e.dias.values()].filter((d) => d.fechado);
+  const cumpridos = diasFechados.filter((d) => d.status !== 'falhou').length;
+  const banco = Object.entries(e.banco).filter(([, b]) => b.saldoMin > 0);
+  return (
+    <div class="g-stack" style={{ gap: 'var(--s-5)' }}>
+      <header class="g-row" style={{ justifyContent: 'space-between' }}>
+        <h1 class="t-xl" style={{ margin: 0 }}>Perfil</h1>
+        <div class="g-row">
+          <SyncIndicator state={s.estado} detalhe={s.estado === 'ok' ? haQuanto(s.ultimo, e.agora) : undefined} />
+          <Button variant="ghost" iconOnly label="Ajustes" onClick={() => ir('ajustes')} style={{ color: 'var(--c-text-muted)' }}><Settings size={20} aria-hidden="true" /></Button>
+        </div>
+      </header>
+
+      <LevelBlock nivel={e.nivel} xpNoNivel={e.xpNoNivel} xpParaProximo={e.xpParaProximo} xpTotal={e.xpTotal} rank={e.rank}
+        proximoRank={e.proximoRank ?? undefined} />
+
+      <div class="g-stats">
+        <StatTile value={`${e.sequencia.atual}`} label={`sequência · recorde ${e.sequencia.recorde}`} tone={e.sequencia.estado === 'risco' ? 'warning' : 'accent'} />
+        <StatTile value={`${e.passesRestantes}/${e.programa.passes}`} label="passes de descanso" />
+        <StatTile value={`${cumpridos}/${diasFechados.length}`} label="dias cumpridos" tone={cumpridos === diasFechados.length ? 'success' : undefined} />
+        <StatTile value={e.antesDoInicio ? '0' : `${e.diaDoPrograma}/${e.totalDias}`} label="dia do programa" />
+      </div>
+
+      <section aria-labelledby="h-attr" class="g-stack">
+        <h2 id="h-attr" class="t-label g-muted" style={{ margin: 0 }}>Atributos</h2>
+        <div class="g-card g-stack">
+          {attrs.map((a) => <AttributeBar key={a} atributo={a} valor={e.atributos[a]} max={max} ganho={e.atributosHoje[a]} />)}
+        </div>
+        <p class="t-xs g-muted" style={{ margin: 0 }}>Cada 100 XP de uma missão ligada vale 1 ponto.</p>
+      </section>
+
+      <section aria-labelledby="h-banco" class="g-stack">
+        <h2 id="h-banco" class="t-label g-muted" style={{ margin: 0 }}>Banco de horas</h2>
+        {banco.length === 0
+          ? <div class="g-card t-sm g-muted"><PiggyBank size={16} aria-hidden="true" style={{ verticalAlign: 'text-bottom' }} /> Sem saldo. O excedente de cada missão entra aqui no dia seguinte e vale por 7 dias.</div>
+          : (
+            <ul class="g-card a-hist">
+              {banco.map(([id, b]) => (
+                <li key={id}><span>{tituloMissao(e, id)}<small>{b.venceEm ? `o mais antigo vence em ${dataNumerica(b.venceEm)}` : ''}</small></span><span class="g-num">{fmtMin(b.saldoMin)}</span></li>
+              ))}
+            </ul>
+          )}
+      </section>
+
+      <ul class="g-list g-card" style={{ padding: '0 var(--s-3)' }}>
+        <li><button type="button" class="g-list__item" onClick={() => ir('regras')}><ShieldAlert size={20} aria-hidden="true" /><span>Regras do Hard Mode<small>penalidade, passes, banco</small></span><ChevronRight size={18} aria-hidden="true" /></button></li>
+        <li><button type="button" class="g-list__item" onClick={() => ir('ajustes')}><Settings size={20} aria-hidden="true" /><span>Ajustes<small>sync, virada do dia, recesso, dados</small></span><ChevronRight size={18} aria-hidden="true" /></button></li>
+      </ul>
+    </div>
+  );
+}

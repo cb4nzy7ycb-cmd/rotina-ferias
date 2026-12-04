@@ -1,0 +1,6 @@
+import { render } from 'preact';
+import '../styles/tokens.css';
+import '../styles/ui.css';
+import { DesignPage } from './DesignPage';
+
+render(<DesignPage />, document.getElementById('app')!);

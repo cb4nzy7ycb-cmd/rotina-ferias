@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <title>Gradus</title>
+  <rect width="1024" height="1024" fill="#0B0B0B"/><g transform="translate(102.4 102.4) scale(.8)">
+  <!-- escada de três degraus em carmim; o bloco off-white chegou ao topo -->
+  <g transform="translate(0 32)"><path d="M212 812V636H412V460H612V284H812V812Z" fill="#8B0D1A"/>
+  <path d="M212 636H412V460H612V284H812" fill="none" stroke="#E8505C" stroke-width="16" stroke-linejoin="miter"/>
+  <rect x="652" y="148" width="120" height="120" fill="#F5F2ED"/></g>
+</g></svg>

@@ -1,0 +1,75 @@
+/* Gerado por tools/gen_tokens_css.py a partir de tokens.json. Não editar à mão. */
+:root {
+  color-scheme: dark;
+  --c-bg: #0B0B0B;
+  --c-surface: #161413;
+  --c-surface-2: #211E1C;
+  --c-border: #34302D;
+  --c-border-input: #7A736C;
+  --c-text: #F5F2ED;
+  --c-text-muted: #ADA69E;
+  --c-text-disabled: #6E6862;
+  --c-accent: #8B0D1A;
+  --c-accent-pressed: #6E0A15;
+  --c-accent-muted: #2A0F13;
+  --c-on-accent: #F5F2ED;
+  --c-accent-strong: #E8505C;
+  --c-danger: #FF8A5C;
+  --c-success: #5FBF8A;
+  --c-warning: #E8A33D;
+  --font-sans: -apple-system, BlinkMacSystemFont, system-ui, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace;
+  --t-xs-size: 12px;
+  --t-xs-line: 16px;
+  --t-xs-weight: 500;
+  --t-sm-size: 14px;
+  --t-sm-line: 20px;
+  --t-sm-weight: 400;
+  --t-base-size: 16px;
+  --t-base-line: 24px;
+  --t-base-weight: 400;
+  --t-lg-size: 20px;
+  --t-lg-line: 28px;
+  --t-lg-weight: 600;
+  --t-xl-size: 28px;
+  --t-xl-line: 34px;
+  --t-xl-weight: 700;
+  --t-timer-size: 40px;
+  --t-timer-line: 44px;
+  --t-timer-weight: 600;
+  --t-display-size: 48px;
+  --t-display-line: 52px;
+  --t-display-weight: 800;
+  --s-0: 0px;
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 20px;
+  --s-6: 24px;
+  --s-7: 32px;
+  --s-8: 48px;
+  --s-9: 64px;
+  --r-panel: 4px;
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 16px;
+  --r-pill: 999px;
+  --sh-card: none;
+  --sh-pop: 0 16px 40px rgba(0,0,0,.6);
+  --sh-sistema: 0 0 0 1px rgba(232,80,92,.55), 0 0 28px rgba(232,80,92,.16);
+  --m-fast: 120ms;
+  --m-base: 200ms;
+  --m-slow: 360ms;
+  --m-ease: cubic-bezier(.2,.8,.2,1);
+  --m-hold: 1500ms;
+  --l-maxWidth: 480px;
+  --l-gutter: 16px;
+  --l-header: 56px;
+  --l-tabbar: 56px;
+  --l-touch: 44px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --m-fast: 0ms; --m-base: 0ms; --m-slow: 0ms; }
+}

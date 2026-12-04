@@ -1,0 +1,83 @@
+/* Classes de tela da etapa build. Só tokens (var(--...)); nada de hex solto. */
+
+.g-sheet { max-height: 88vh; overflow-y: auto; overscroll-behavior: contain; }
+.g-modal { max-height: 88vh; overflow-y: auto; }
+
+.a-screen--timer { padding-bottom: calc(env(safe-area-inset-bottom) + var(--l-tabbar) + var(--s-9) + var(--s-7) + var(--s-4)); }
+.a-screen--sub { padding-bottom: calc(env(safe-area-inset-bottom) + var(--s-8)); }
+
+.a-secao { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); margin-top: var(--s-4); }
+.a-secao h2 { margin: 0; }
+
+.a-topo { display: grid; grid-template-columns: var(--l-touch) 1fr var(--l-touch); align-items: center; gap: var(--s-2); min-height: var(--l-header); }
+.a-topo h1 { margin: 0; text-align: center; }
+
+.a-weeknav { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: var(--s-1); }
+.a-weeknav .g-btn--icon { min-width: var(--l-touch); color: var(--c-text-muted); }
+
+.a-banner {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--s-3);
+  padding: var(--s-2) var(--s-2) var(--s-2) var(--s-3); border-radius: var(--r-md);
+  background: var(--c-surface); border: 1px dashed var(--c-border-input); color: var(--c-text-muted);
+  font-size: var(--t-sm-size);
+}
+
+.a-avulsa {
+  display: grid; grid-template-columns: var(--s-7) 1fr auto; gap: var(--s-3); align-items: center;
+  background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--r-md); padding: var(--s-2) var(--s-2) var(--s-2) var(--s-3);
+}
+.a-avulsa[data-ativa="true"] { background: var(--c-accent-muted); border-color: var(--c-accent-strong); }
+.a-avulsa__icone { color: var(--c-text-muted); display: grid; place-items: center; }
+.a-avulsa__titulo { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.a-avulsa__meta { font-size: var(--t-xs-size); line-height: var(--t-xs-line); color: var(--c-text-muted); font-variant-numeric: tabular-nums; }
+
+.a-resumo-xp { display: flex; justify-content: space-between; align-items: baseline; font-size: var(--t-sm-size); color: var(--c-text-muted); }
+.a-resumo-xp strong { font-family: var(--font-mono); color: var(--c-accent-strong); }
+
+.a-chips { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.a-chips button {
+  min-height: var(--l-touch); padding: 0 var(--s-4); border-radius: var(--r-pill);
+  background: var(--c-surface); color: var(--c-text); border: 1px solid var(--c-border-input); font: inherit; font-weight: 600; cursor: pointer;
+}
+.a-chips button[aria-pressed="true"], .a-chips button[aria-checked="true"] { background: var(--c-accent); border-color: var(--c-accent-strong); color: var(--c-on-accent); }
+.a-chips button:focus-visible { outline: 2px solid var(--c-accent-strong); outline-offset: 2px; }
+
+.a-desafio { font-family: var(--font-mono); font-size: var(--t-xl-size); line-height: var(--t-xl-line); font-weight: 700; font-variant-numeric: tabular-nums; }
+
+.a-hist { list-style: none; margin: 0; padding: 0; }
+.a-hist li { display: grid; grid-template-columns: 1fr auto; gap: var(--s-2); align-items: center; min-height: var(--l-touch); border-bottom: 1px solid var(--c-border); }
+.a-hist li:last-child { border-bottom: 0; }
+.a-hist small { display: block; color: var(--c-text-muted); font-size: var(--t-xs-size); line-height: var(--t-xs-line); }
+.a-hist [data-desfeito="true"] { text-decoration: line-through; color: var(--c-text-disabled); }
+
+.a-exercicios { list-style: none; margin: 0; padding: 0; text-align: left; }
+.a-exercicios li { display: grid; grid-template-columns: 1fr auto; gap: var(--s-2); padding: var(--s-2) 0; border-bottom: 1px dashed var(--c-border); }
+.a-exercicios li:last-child { border-bottom: 0; }
+.a-exercicios small { display: block; color: var(--c-text-muted); font-size: var(--t-xs-size); }
+
+.a-grid-attr { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s-2); }
+.a-grid-attr button {
+  min-height: var(--l-touch); border-radius: var(--r-md); border: 1px solid var(--c-border-input); background: var(--c-surface);
+  color: var(--c-text); font: inherit; font-size: var(--t-sm-size); font-weight: 600; display: flex; align-items: center; justify-content: center; gap: var(--s-1); cursor: pointer;
+}
+.a-grid-attr button[aria-checked="true"] { background: var(--c-accent); border-color: var(--c-accent-strong); color: var(--c-on-accent); }
+.a-grid-attr button:focus-visible { outline: 2px solid var(--c-accent-strong); outline-offset: 2px; }
+
+.a-totais { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s-3); }
+.a-totais li { display: grid; grid-template-columns: var(--s-6) 1fr auto; gap: var(--s-2) var(--s-3); align-items: center; }
+.a-totais li > .g-bar { grid-column: 2 / 4; }
+
+.a-regras { margin: 0; padding-left: var(--s-5); display: flex; flex-direction: column; gap: var(--s-2); color: var(--c-text); font-size: var(--t-sm-size); }
+.a-regras li::marker { color: var(--c-accent-strong); }
+
+.a-aviso { display: flex; gap: var(--s-2); align-items: flex-start; color: var(--c-warning); font-size: var(--t-sm-size); }
+
+.a-erro-geral { max-width: var(--l-maxWidth); margin: var(--s-8) auto; padding: var(--s-4); }
+
+.a-carregando { display: grid; place-items: center; min-height: 100vh; color: var(--c-text-muted); }
+
+/* Telas largas: o app continua numa coluna, com moldura discreta. */
+@media (min-width: 900px) {
+  body { background: var(--c-bg); }
+  .g-screen { border-left: 1px solid var(--c-border); border-right: 1px solid var(--c-border); min-height: 100vh; box-sizing: border-box; }
+}
