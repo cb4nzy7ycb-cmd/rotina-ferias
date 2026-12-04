@@ -16,12 +16,14 @@ import { corrigirSessao } from '../dados/comandos';
 import { tituloAlvo, fmtXp } from '../app/util';
 import { dataNumerica, fmtMin, horaLocal, horaParaMin, meiaNoiteDoDia, somaDias } from '../regras/tempo';
 import { REGRAS } from '../regras/constantes';
+import { titulos } from '../regras/titulos';
+import { Award } from 'lucide-preact';
 
 const STATUS_DIA: Record<string, string> = {
   cumprido: 'cumprido', cumprido_com_banco: 'cumprido com banco', passe: 'dispensado com passe', falhou: 'não cumprido', em_andamento: 'em andamento',
 };
 
-type Fila = { tipo: 'teto'; inicioId: string } | { tipo: 'dia'; desde: string | null } | { tipo: 'nivel'; nivel: number; rank: string; rankSubiu: boolean };
+type Fila = { tipo: 'teto'; inicioId: string } | { tipo: 'dia'; desde: string | null } | { tipo: 'nivel'; nivel: number; rank: string; rankSubiu: boolean } | { tipo: 'titulos'; ids: string[] };
 
 function PainelTeto({ e, inicioId, onFim }: { e: Estado; inicioId: string; onFim: () => void }) {
   const ini = todosEventos().find((x) => x.id === inicioId);
@@ -114,6 +116,11 @@ function ModalNivel({ nivel, rank, rankSubiu, onFim }: { nivel: number; rank: st
 
 const ORDEM_RANK = ['E', 'D', 'C', 'B', 'A', 'S'];
 
+async function marcarTitulos(ids: string[]) {
+  const vistos = await lerKv<string[]>('ui.titulosVistos', []);
+  await gravarKv('ui.titulosVistos', [...new Set([...vistos, ...ids])]);
+}
+
 export function PainelHost() {
   const e = useEstado();
   const [fila, setFila] = useState<Fila | null>(null);
@@ -138,13 +145,39 @@ export function PainelHost() {
       } else if (e.nivel < nivelVisto || ORDEM_RANK.indexOf(e.rank) < ORDEM_RANK.indexOf(rankVisto)) {
         // Hard Mode: nível e rank podem descer; registra sem celebrar
         await gravarKv('ui.nivelVisto', e.nivel); await gravarKv('ui.rankVisto', e.rank);
-        avisar({ texto: `Nível ${e.nivel}, rank ${e.rank}: o Hard Mode tirou XP` });
+        // estender ou recomeçar também mudam o XP (passes guardados, programa novo): aí o aviso é neutro
+        const progVisto = await lerKv<string | null>('ui.programaVisto', null);
+        const mudouPrograma = progVisto != null && progVisto !== e.programaId;
+        avisar({ texto: mudouPrograma || e.antesDoInicio || e.diaDoPrograma <= 1 ? `Nível ${e.nivel}, rank ${e.rank}` : `Nível ${e.nivel}, rank ${e.rank}: o Hard Mode tirou XP` });
+      }
+      await gravarKv('ui.programaVisto', e.programaId);
+      // títulos novos (v1.1): na primeira vez, só registra os que já existem, sem anunciar
+      const ganhos = titulos(e).filter((t) => t.conquistado).map((t) => t.id);
+      const vistos = await lerKv<string[] | null>('ui.titulosVistos', null);
+      if (vistos == null) await gravarKv('ui.titulosVistos', ganhos);
+      else {
+        const novos = ganhos.filter((id) => !vistos.includes(id));
+        if (novos.length) return setFila({ tipo: 'titulos', ids: novos });
       }
     })().finally(() => { verificando.current = false; });
-  }, [e.hoje, e.nivel, e.rank, fila]);
+  }, [e.hoje, e.nivel, e.rank, e.eventosVivos, fila]);
 
   if (!fila) return null;
   if (fila.tipo === 'teto') return <PainelTeto e={e} inicioId={fila.inicioId} onFim={async () => { await gravarKv('aviso.teto', null); setFila(null); }} />;
+  if (fila.tipo === 'titulos') {
+    const lista = titulos(e).filter((t) => fila.ids.includes(t.id) && t.conquistado);
+    if (!lista.length) { void marcarTitulos(fila.ids).then(() => setFila(null)); return null; }
+    return (
+      <Modal title={lista.length === 1 ? `Título: ${lista[0].nome}` : `${lista.length} títulos novos`} onClose={async () => { await marcarTitulos(fila.ids); setFila(null); }}
+        labelledIcon={<Award size={40} aria-hidden="true" class="s-success" />}>
+        <ul class="g-sistema__list" style={{ width: '100%' }}>
+          {lista.map((t) => <li key={t.id}><span>{t.nome}</span><span class="g-muted">{t.feito}</span></li>)}
+        </ul>
+        <p class="t-sm g-muted" style={{ margin: 0 }}>O Sistema reconhece o feito. Você pode exibir um título no Perfil.</p>
+        <Button block onClick={async () => { await marcarTitulos(fila.ids); setFila(null); }}>Continuar</Button>
+      </Modal>
+    );
+  }
   if (fila.tipo === 'dia') return <PainelDia e={e} desde={fila.desde} onFim={async () => { await gravarKv('ui.ultimoDiaVisto', e.hoje); setFila(null); }} />;
   // nível e rank ao vivo: se mais XP chegar com o modal aberto (restauração, sync), mostra o valor final, uma vez só
   const rankSubiu = fila.rankSubiu || ORDEM_RANK.indexOf(e.rank) > ORDEM_RANK.indexOf(fila.rank);

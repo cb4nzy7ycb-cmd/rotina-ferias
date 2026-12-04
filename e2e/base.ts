@@ -2,6 +2,7 @@
 // abertura do app em modo real (relógio do Playwright) ou de demonstração.
 import { test as base, expect, type Page, type Locator } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { PALAVRAS } from '../src/regras/palavras';
 
 export const test = base.extend<{ erros: string[] }>({
   erros: [async ({ page }, use) => {
@@ -35,7 +36,7 @@ export async function abrirDemo(page: Page, cenario: 'meio' | 'inicio' | 'antes'
 
 /** Fecha o Painel do Sistema do dia, se aparecer. */
 export async function fecharPainel(page: Page) {
-  const b = page.getByRole('button', { name: 'Começar' });
+  const b = page.getByRole('button', { name: 'Começar', exact: true });
   await b.waitFor({ state: 'visible', timeout: 4000 }).then(() => b.click(), () => undefined);
   await expect(b).toBeHidden();
 }
@@ -46,13 +47,22 @@ export async function axe(page: Page, tela: string) {
   expect(graves.map((v) => `${tela}: ${v.id} [${v.impact}] ${v.help} -> ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`)).toEqual([]);
 }
 
-/** Segura o botão de check-in 1,7 s e resolve a soma. */
-export async function fazerCheckin(page: Page, nome: 'Acordei' | 'Fui deitar', errarPrimeiro = false) {
+/** Segura o botão de check-in 1,7 s; depois, a palavra do dia (v1.1). Por padrão erra a palavra e resolve a soma. */
+export async function fazerCheckin(page: Page, nome: 'Acordei' | 'Fui deitar', errarPrimeiro = false, via: 'soma' | 'palavra' = 'soma') {
   const hold = page.getByRole('button', { name: new RegExp(`^${nome}, segure`) });
   await hold.hover();
   await page.mouse.down();
   await page.waitForTimeout(1700);
   await page.mouse.up();
+  const grupo = page.getByRole('group', { name: /^O que significa / });
+  await expect(grupo).toBeVisible();
+  const en = (await grupo.getAttribute('aria-label'))!.replace(/^O que significa /, '').replace(/\?$/, '');
+  const certa = PALAVRAS.find((p) => p.en === en)!.pt;
+  await page.waitForTimeout(450); // o app ignora toques nos primeiros 400 ms (o dedo que segurava não escolhe ao soltar)
+  if (via === 'palavra') { await grupo.getByRole('button', { name: certa, exact: true }).click(); return; }
+  const opcoes = await grupo.getByRole('button').allInnerTexts();
+  await grupo.getByRole('button', { name: opcoes.find((o) => o !== certa)!, exact: true }).click();
+  await expect(page.getByText(certa, { exact: true })).toBeVisible();
   const resolver = async (certo: boolean) => {
     const rotulo = await page.getByText(/^Quanto é \d+ mais \d+\?$/).innerText();
     const [a, b] = rotulo.match(/\d+/g)!.map(Number);
@@ -64,6 +74,13 @@ export async function fazerCheckin(page: Page, nome: 'Acordei' | 'Fui deitar', e
     await expect(page.getByText('Resposta errada. Outra conta.')).toBeVisible();
   }
   await resolver(true);
+}
+
+/** Fecha o anúncio de título novo (v1.1), se aparecer. */
+export async function fecharTitulos(page: Page) {
+  const d = page.getByRole('dialog', { name: /^(Título: .+|\d+ títulos novos)$/ });
+  await d.waitFor({ state: 'visible', timeout: 3000 }).then(() => d.getByRole('button', { name: 'Continuar' }).click(), () => undefined);
+  await expect(d).toBeHidden();
 }
 
 export const linha = (page: Page, missao: string): Locator =>

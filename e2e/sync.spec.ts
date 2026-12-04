@@ -1,5 +1,5 @@
 // Sync com o repositório privado do GitHub, contra um GitHub falso (nenhum pedido sai para a internet).
-import { test, expect, abrirReal, fecharPainel, fazerCheckin, linha } from './base';
+import { test, expect, abrirReal, fecharPainel, fazerCheckin, linha, fecharTitulos } from './base';
 import { GitHubFalso } from './github-falso';
 import { gerarDemo } from '../src/dados/demo';
 import { TIPOS_DE_CONFIG, type Evento } from '../src/dados/tipos';
@@ -85,6 +85,9 @@ test.describe('Sync com o GitHub', () => {
     const cel = page.getByRole('dialog', { name: /^(Nível \d+|Rank [A-S])$/ });
     await expect(cel).toHaveAccessibleName('Rank D');
     await cel.getByRole('button', { name: 'Continuar' }).click();
+    // v1.1: os títulos que o histórico restaurado já tinha são anunciados uma vez, num modal só
+    await expect(page.getByRole('dialog', { name: /títulos novos$|^Título: / })).toBeVisible();
+    await fecharTitulos(page);
     await page.waitForTimeout(500);
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await page.getByRole('button', { name: 'Voltar' }).click();

@@ -20,11 +20,11 @@ function loja<T>(inicial: T) {
 // ---------------------------------------------------------------------------
 // Rotas: #/hoje, #/hoje/2026-12-10, #/insights, #/perfil, #/ajustes, #/regras, #/missao/nova, #/missao/<id>
 
-export interface Rota { tela: 'hoje' | 'insights' | 'perfil' | 'ajustes' | 'regras' | 'missao'; param?: string }
+export interface Rota { tela: 'hoje' | 'insights' | 'perfil' | 'ajustes' | 'regras' | 'missao' | 'titulos'; param?: string }
 
 function lerRota(): Rota {
   const [, tela = 'hoje', param] = location.hash.replace(/^#/, '').split('/');
-  const telas = ['hoje', 'insights', 'perfil', 'ajustes', 'regras', 'missao'];
+  const telas = ['hoje', 'insights', 'perfil', 'ajustes', 'regras', 'missao', 'titulos'];
   return { tela: (telas.includes(tela) ? tela : 'hoje') as Rota['tela'], param: param ? decodeURIComponent(param) : undefined };
 }
 const rota = loja<Rota>(typeof location !== 'undefined' ? lerRota() : { tela: 'hoje' });

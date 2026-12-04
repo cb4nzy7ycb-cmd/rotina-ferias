@@ -1,5 +1,5 @@
 // F11 (no clone: passes de descanso em vez de dias de descanso), banco de horas, avulsas, recesso da academia.
-import { test, expect, abrirDemo, abrirReal, fecharPainel, linha, axe } from './base';
+import { test, expect, abrirDemo, abrirReal, fecharPainel, fecharTitulos, linha, axe } from './base';
 
 test.describe('Passe de descanso', () => {
   test('PAS-H1 usar passe dispensa o dia e conta os restantes', async ({ page }) => {
@@ -9,6 +9,9 @@ test.describe('Passe de descanso', () => {
     const dlg = page.getByRole('dialog', { name: 'Usar passe de descanso?' });
     await expect(dlg.getByText(/Restam 2 de 3/)).toBeVisible();
     await dlg.getByRole('button', { name: 'Usar passe' }).click();
+    // o passe fecha a sequência de 7 dias da demonstração: o Sistema anuncia o título (v1.1)
+    await expect(page.getByRole('dialog', { name: 'Título: Primeira Semana' })).toBeVisible();
+    await fecharTitulos(page);
     await expect(page.getByText('Passe de descanso usado. O dia conta para a sequência.')).toBeVisible();
     await expect(linha(page, 'Leitura')).toHaveAccessibleName(/Dispensada com passe/);
     await linha(page, 'Leitura').click();

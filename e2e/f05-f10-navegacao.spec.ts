@@ -1,5 +1,6 @@
 // F05 subir de nível, F06 regras do Hard Mode, F07 ver a evolução, F10 rever um dia passado, teclado.
 import { test, expect, abrirDemo, abrirReal, fecharPainel, linha, axe } from './base';
+import { PALAVRAS } from '../src/regras/palavras';
 
 test.describe('F05 subir de nível', () => {
   test('F05-H1 modal de nível aparece uma vez e fecha com um toque', async ({ page }) => {
@@ -96,6 +97,13 @@ test.describe('Teclado e leitor de tela', () => {
     await page.keyboard.press('Enter');
     await page.waitForTimeout(200);
     await page.keyboard.down('Space'); await page.waitForTimeout(1700); await page.keyboard.up('Space');
+    // v1.1: palavra do dia; o foco vai para a primeira alternativa. Erra de propósito com Enter e cai na conta.
+    await expect(page.getByRole('group', { name: /^O que significa / }).getByRole('button').first()).toBeFocused();
+    const en = (await page.getByRole('group', { name: /^O que significa / }).getAttribute('aria-label'))!.replace(/^O que significa /, '').replace(/\?$/, '');
+    const primeira = await page.evaluate(() => document.activeElement?.textContent ?? '');
+    await page.waitForTimeout(450);
+    if (primeira === PALAVRAS.find((p) => p.en === en)!.pt) await page.keyboard.press('Tab');
+    await page.keyboard.press('Enter');
     const rot = await page.getByText(/^Quanto é \d+ mais \d+\?$/).innerText();
     const [a, b] = rot.match(/\d+/g)!.map(Number);
     await page.keyboard.type(String(a + b));

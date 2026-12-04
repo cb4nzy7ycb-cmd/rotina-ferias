@@ -1,4 +1,4 @@
-// S19 Regras do Hard Mode (só leitura na v1: sempre ativo).
+// S19 Regras do Hard Mode (só leitura: sempre ativo).
 import { ArrowLeft } from 'lucide-preact';
 import { useEstado } from '../dados/store';
 import { Button } from '../ui/Button';
@@ -7,6 +7,9 @@ import { SistemaPanel } from '../ui/Overlay';
 import { voltar } from '../app/estado-ui';
 import { REGRAS } from '../regras/constantes';
 import { somaDias } from '../regras/tempo';
+import { BONUS_POR_DIA, BONUS_XP } from '../regras/bonus';
+import { CALISTENIA } from '../regras/treinoCasa';
+import { PONTOS_POR_NIVEL } from '../regras/derivar';
 
 export function Regras() {
   const e = useEstado();
@@ -17,7 +20,7 @@ export function Regras() {
         <Button variant="ghost" iconOnly label="Voltar" onClick={() => voltar('perfil')}><ArrowLeft size={20} aria-hidden="true" /></Button>
         <h1 class="t-lg">Regras do jogo</h1><span />
       </div>
-      <Toggle label="Hard Mode" hint="Sempre ativo na v1. Não há como desligar para escapar de uma penalidade." checked disabled onChange={() => {}} />
+      <Toggle label="Hard Mode" hint="Sempre ativo. Não há como desligar para escapar de uma penalidade." checked disabled onChange={() => {}} />
       <SistemaPanel kicker="Hard Mode" title="Dia não cumprido" tone="warning">
         <ol class="a-regras">
           <li>No dia seguinte surge uma Missão de Penalidade: +{r.penalidade.minutos} min de cardio se falhou Treino, Cardio, Despertar ou Recolher; senão, +{r.penalidade.minutos} min na primeira missão de estudo que falhou.</li>
@@ -47,6 +50,15 @@ export function Regras() {
           <li>Compensar com banco cobre até {r.banco.coberturaMaxima * 100}% da meta do dia. Mantém a sequência, sem bônus diário.</li>
           <li>{e.programa.passes} passes de descanso em {e.totalDias} dias, usados no próprio dia. Cada um guardado vale +{r.passe.xpPorPasseNaoUsado} XP no último dia.</li>
           <li>Cronômetro: um por vez, sobrevive ao app fechado, teto de {r.cronometro.tetoPorTrechoMin / 60} h por trecho.</li>
+        </ol>
+      </SistemaPanel>
+      <SistemaPanel title="Bônus, atributos e títulos">
+        <ol class="a-regras">
+          <li>Missões bônus: {BONUS_POR_DIA} por dia, em rodízio, {BONUS_XP} XP cada, no atributo ligado. Opcionais: não contam para a Missão Diária, a sequência nem a penalidade. As de minutos se cumprem sozinhas pelo cronômetro.</li>
+          <li>Cada nível acima do 1 dá {PONTOS_POR_NIVEL} pontos de atributo para distribuir no Perfil.</li>
+          <li>Títulos por feitos ficam para sempre e um deles pode ser exibido no Perfil.</li>
+          <li>Calistenia: cada treino de força cumprido, na academia ou em casa, vale 1 ponto; em casa, fácil +{CALISTENIA.ajuste.facil} e pesado {CALISTENIA.ajuste.pesado}. {CALISTENIA.pontosPorNivel} pontos por nível, de 1 a {CALISTENIA.nivelMax}.</li>
+          <li>Check-in: primeiro a palavra do dia em inglês; errou, mostra a resposta e pede uma conta.</li>
         </ol>
       </SistemaPanel>
     </div>

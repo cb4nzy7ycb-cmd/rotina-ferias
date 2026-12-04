@@ -23,15 +23,20 @@ with sync_playwright() as p:
                 return
         raise AssertionError(f'não chegou em {nome!r} com Tab')
 
-    # 1. check-in do Despertar: segurar Espaço 1,6 s e resolver a soma
+    # 1. check-in do Despertar: segurar Espaço 1,6 s, palavra do dia e, se errar, a soma
     tab_ate('Acordei: check-in de Despertar')
     pg.keyboard.press('Enter')
     pg.wait_for_timeout(200)
     pg.keyboard.down('Space'); pg.wait_for_timeout(1700); pg.keyboard.up('Space')
-    conta = pg.locator('.a-desafio').inner_text()
-    a, b_ = [int(x) for x in re.findall(r'\d+', conta)]
-    pg.keyboard.type(str(a + b_))
+    # v1.1: palavra do dia; o foco está na primeira alternativa. Enter nela: se errar, cai na soma.
+    pg.wait_for_timeout(450)
     pg.keyboard.press('Enter')
+    pg.wait_for_timeout(300)
+    if pg.get_by_label(re.compile(r'^Quanto é')).count():
+        conta = pg.locator('.a-desafio').inner_text()
+        a, b_ = [int(x) for x in re.findall(r'\d+', conta)]
+        pg.keyboard.type(str(a + b_))
+        pg.keyboard.press('Enter')
     expect(pg.get_by_role('button', name=re.compile(r'^Despertar, 05:48'))).to_be_visible()
     print('check-in ok')
 

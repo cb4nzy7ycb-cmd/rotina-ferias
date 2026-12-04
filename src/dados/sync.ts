@@ -114,7 +114,7 @@ export async function testarAcesso(c: ConfigSync): Promise<{ ok: boolean; msg: s
 
 const ordenar = (evs: Evento[]) => [...evs].sort((a, b) => (a.id < b.id ? -1 : 1));
 
-function conteudo(path: string): string {
+function conteudo(path: string, resumoRemoto?: ArquivoDia['resumo'] | null): string {
   const evs = todosEventos();
   const e = estadoAtual();
   if (path === 'config/eventos.json') {
@@ -127,9 +127,21 @@ function conteudo(path: string): string {
   const o: ArquivoDia = {
     formato: 1, dia,
     eventos: ordenar(evs.filter((x) => x.dia === dia && !TIPOS_DE_CONFIG.has(x.tipo))),
-    resumo: resumoDia(e, dia) ?? { diaDoPrograma: 0, semana: 0, status: 'em_andamento', minutosPorMissao: {}, bancoUsado: {}, checkins: {}, avulsasMin: 0, xp: 0, penalidade: null },
+    resumo: resumoDia(e, dia) ?? resumoRemoto ?? { diaDoPrograma: 0, semana: 0, status: 'em_andamento', minutosPorMissao: {}, bancoUsado: {}, checkins: {}, avulsasMin: 0, xp: 0, penalidade: null },
   };
   return JSON.stringify(o, null, 1);
+}
+
+/** Dia fora do programa atual (depois de recomeçar): mantém o resumo que já está no GitHub. */
+async function conteudoSeguro(c: NonNullable<Awaited<ReturnType<typeof lerConfig>>>, path: string, remotoTexto?: string): Promise<string> {
+  if (!path.startsWith('dias/')) return conteudo(path);
+  const dia = path.replace(/^dias\//, '').replace(/\.json$/, '');
+  if (resumoDia(estadoAtual(), dia)) return conteudo(path);
+  let texto = remotoTexto;
+  if (texto == null) { const r = await lerArquivo(c, path); texto = r?.texto; }
+  let resumo: ArquivoDia['resumo'] | null = null;
+  try { resumo = texto ? (JSON.parse(texto).resumo ?? null) : null; } catch { resumo = null; }
+  return conteudo(path, resumo);
 }
 
 /** Lê os eventos de um arquivo remoto (dia ou config). */
@@ -177,13 +189,13 @@ export function sincronizar(keepalive = false): Promise<void> {
         const msg = `gradus: ${s.path.replace(/\.json$/, '')}`;
         let sha: string | null = s.sha;
         try {
-          sha = await gravarArquivo(c, s.path, conteudo(s.path), sha, msg, keepalive);
+          sha = await gravarArquivo(c, s.path, await conteudoSeguro(c, s.path), sha, msg, keepalive);
         } catch (e) {
           if (!(e instanceof ErroGitHub) || (e.status !== 409 && e.status !== 422)) throw e;
           // conflito: lê o remoto, une os eventos por id e grava de novo
           const remoto = await lerArquivo(c, s.path);
           if (remoto && s.path !== 'resumo.json') await unirEventos(eventosDoTexto(remoto.texto));
-          sha = await gravarArquivo(c, s.path, conteudo(s.path), remoto?.sha ?? null, msg, keepalive);
+          sha = await gravarArquivo(c, s.path, await conteudoSeguro(c, s.path, remoto?.texto), remoto?.sha ?? null, msg, keepalive);
         }
         const agoraReg = await db.sync.get(s.path);
         const mexeu = (agoraReg?.rev ?? 0) !== (s.rev ?? 0);

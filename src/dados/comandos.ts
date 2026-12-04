@@ -10,6 +10,7 @@ import { ulid } from '../regras/ulid';
 import { somaDias } from '../regras/tempo';
 import { chaveAlvo, janelaCabeNoDia, viradaPermitida } from '../regras/derivar';
 import { REGRAS, MISSAO_PENALIDADE } from '../regras/constantes';
+import type { Sensacao } from '../regras/treinoCasa';
 
 export class ErroDeRegra extends Error {}
 
@@ -221,10 +222,62 @@ export function encerrarRecesso(recessoId: string, fim: DiaLogico) {
   return gravar(() => [{ tipo: 'recesso_encerrado', p: { recessoId, fim } }]);
 }
 
-export function registrarTreino(variante: VarianteTreino, grupos: GrupoTreino[], facil?: boolean) {
+export function registrarTreino(variante: VarianteTreino, grupos: GrupoTreino[], sensacao?: Sensacao) {
   const e = estadoAtual();
   if (!e.dias.get(e.hoje)) throw new ErroDeRegra('Fora do período do programa.');
-  return gravar(() => [{ tipo: 'treino_registrado', p: { variante, grupos, ...(facil != null ? { facil } : {}) }, dia: e.hoje }]);
+  return gravar(() => [{ tipo: 'treino_registrado', p: { variante, grupos, ...(sensacao ? { sensacao } : {}) }, dia: e.hoje }]);
+}
+
+// ---------------------------------------------------------------------------
+// v1.1: bônus, pontos de atributo, título, estender ou recomeçar
+
+export function concluirBonus(bonus: string) {
+  const e = estadoAtual();
+  const b = e.dias.get(e.hoje)?.bonus.find((x) => x.def.id === bonus);
+  if (!b) throw new ErroDeRegra('Esta missão bônus não é de hoje.');
+  if (b.def.tipo !== 'feito') throw new ErroDeRegra('Esta bônus se cumpre sozinha pelo cronômetro.');
+  if (b.cumprida) throw new ErroDeRegra('Missão bônus já concluída.');
+  return gravar(() => [{ tipo: 'bonus_concluido', p: { bonus }, dia: e.hoje }]);
+}
+
+export function distribuirPontos(atributo: Atributo, qtd: number) {
+  const e = estadoAtual();
+  if (!Number.isInteger(qtd) || qtd <= 0) throw new ErroDeRegra('Quantidade inválida.');
+  if (qtd > e.pontosAtributo.livres) throw new ErroDeRegra(`Só há ${e.pontosAtributo.livres} ponto(s) livre(s).`);
+  return gravar(() => [{ tipo: 'pontos_distribuidos', p: { atributo, qtd } }]);
+}
+
+export function equiparTitulo(titulo: string | null) {
+  return gravar(() => [{ tipo: 'titulo_equipado', p: { titulo } }]);
+}
+
+/** Estender vale da última semana do programa até o dia seguinte ao fim (sem dias vazios no meio). */
+export function podeEstender(e = estadoAtual()) {
+  return e.hoje >= somaDias(e.programa.fim, -7) && e.hoje <= somaDias(e.programa.fim, 1);
+}
+
+export function estenderPrograma(fim: DiaLogico) {
+  const e = estadoAtual();
+  if (!podeEstender(e)) throw new ErroDeRegra('Dá para estender na última semana do programa ou no dia seguinte ao fim.');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(fim) || fim <= e.programa.fim) throw new ErroDeRegra('A nova data de fim precisa ser depois da atual.');
+  if (fim <= e.hoje) throw new ErroDeRegra('A nova data de fim precisa ser depois de hoje.');
+  if (fim > somaDias(e.programa.fim, 365)) throw new ErroDeRegra('No máximo um ano a mais.');
+  // não antecipa uma troca de virada pendente
+  const amanha = somaDias(e.hoje, 1);
+  const desde = e.programa.viradaDesde && e.programa.viradaDesde > amanha ? e.programa.viradaDesde : amanha;
+  return gravar(() => [{ tipo: 'programa_criado', p: { ...e.programa, fim, viradaDesde: desde }, dia: e.hoje }]);
+}
+
+/** Novo programa: XP, nível, sequência e passes recomeçam; o histórico antigo fica nos arquivos. */
+export function recomecarPrograma(inicio: DiaLogico, fim: DiaLogico) {
+  const e = estadoAtual();
+  if (!e.depoisDoFim) throw new ErroDeRegra('Só dá para recomeçar depois do fim do programa.');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(inicio) || !/^\d{4}-\d{2}-\d{2}$/.test(fim)) throw new ErroDeRegra('Datas inválidas.');
+  if (inicio < e.hoje) throw new ErroDeRegra('O novo programa começa hoje ou depois.');
+  if (fim < somaDias(inicio, 6)) throw new ErroDeRegra('O programa precisa ter pelo menos 7 dias.');
+  if (fim > somaDias(inicio, 365)) throw new ErroDeRegra('No máximo um ano.');
+  const desde = e.programa.viradaDesde && e.programa.viradaDesde > inicio ? e.programa.viradaDesde : inicio;
+  return gravar(() => [{ tipo: 'programa_criado', p: { ...e.programa, inicio, fim, viradaDesde: desde, passes: e.programa.passes }, dia: e.hoje }]);
 }
 
 /** A nova virada vale a partir de amanhã (ou do dia 1, antes do início): dias passados não mudam. */

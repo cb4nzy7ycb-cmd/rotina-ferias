@@ -1,5 +1,5 @@
 // S11 Hoje e S15 dias passados (mesma tela; passado em leitura, futuro bloqueado).
-import { ChevronLeft, ChevronRight, Plus, Briefcase, Play, Pause, CalendarClock, Ticket, TriangleAlert as TriangleIcon, Settings as SettingsIcon } from 'lucide-preact';
+import { ChevronLeft, ChevronRight, Plus, Briefcase, Play, Pause, CalendarClock, Ticket, TriangleAlert as TriangleIcon, Settings as SettingsIcon, Star, Check, Undo2 } from 'lucide-preact';
 import { useEstado } from '../dados/store';
 import type { Estado, DiaDerivado } from '../regras/derivar';
 import { DayHeader, DayStrip, type DiaStrip, type DiaEstado } from '../ui/Day';
@@ -8,7 +8,9 @@ import { SistemaPanel } from '../ui/Overlay';
 import { Button } from '../ui/Button';
 import { abrir, ir } from '../app/estado-ui';
 import { executar } from '../app/executar';
-import { iniciarCronometro, pararCronometro } from '../dados/comandos';
+import { iniciarCronometro, pararCronometro, concluirBonus, desfazer } from '../dados/comandos';
+import { Fechamento } from './Fechamento';
+import { ATRIBUTOS } from '../ui/icons';
 import { propsTaskRow, fmtXp } from '../app/util';
 import { dataCurta, dataNumerica, difDias, fmtMin, nomeDiaSemana, numDia, segundaDaSemana, somaDias } from '../regras/tempo';
 import { MISSAO_PENALIDADE, CATEGORIAS } from '../regras/constantes';
@@ -65,6 +67,38 @@ function Penalidade({ e, d, leitura }: { e: Estado; d: DiaDerivado; leitura: boo
       feitoMin={p.feitoMin} metaMin={p.metaMin} somenteLeitura={leitura}
       onOpen={() => abrir({ tipo: 'penalidade', dia: d.dia })}
       onAction={() => alternar(e, { missao: MISSAO_PENALIDADE }, MISSAO_PENALIDADE, 'Penalidade')} />
+  );
+}
+
+function Bonus({ d, leitura }: { d: DiaDerivado; leitura: boolean }) {
+  if (!d.bonus.length) return null;
+  const feitas = d.bonus.filter((b) => b.cumprida).length;
+  return (
+    <section aria-labelledby="h-bonus" class="g-stack">
+      <div class="a-secao">
+        <h2 id="h-bonus" class="t-label g-muted">Missões bônus · {feitas}/{d.bonus.length}{d.xpExtras ? ` · ${fmtXp(d.xpExtras)}` : ''}</h2>
+      </div>
+      <ul class="a-bonus">
+        {d.bonus.map((b) => (
+          <li key={b.def.id} data-feita={b.cumprida ? 'true' : 'false'}>
+            <span class="a-bonus__icone" aria-hidden="true">{b.cumprida ? <Check size={18} /> : <Star size={18} />}</span>
+            <span class="a-bonus__txt">
+              {b.def.titulo}
+              <small>
+                {ATRIBUTOS[b.def.atributo].nome} · {fmtXp(b.def.xp)}
+                {b.def.tipo === 'minutos' && b.alvoMin != null ? ` · ${fmtMin(b.feitoMin ?? 0)} de ${fmtMin(b.alvoMin)}, conta sozinha` : ''}
+              </small>
+            </span>
+            {!leitura && b.def.tipo === 'feito' && (
+              b.cumprida && b.eventoId
+                ? <Button variant="ghost" size="sm" iconOnly label={`Desfazer: ${b.def.titulo}`} onClick={() => executar(() => desfazer(b.eventoId!), 'Bônus desfeita')}><Undo2 size={18} aria-hidden="true" /></Button>
+                : !b.cumprida && <Button variant="secondary" size="sm" onClick={() => executar(() => concluirBonus(b.def.id), `${b.def.titulo}`)}>Concluí</Button>
+            )}
+          </li>
+        ))}
+      </ul>
+      <p class="t-xs g-muted" style={{ margin: 0 }}>Opcionais: não contam para a Missão Diária, a sequência ou a penalidade.</p>
+    </section>
   );
 }
 
@@ -139,6 +173,7 @@ export function Hoje({ dia: param }: { dia?: string }) {
   const dia = param && e.dias.has(param) ? param : ultimo;
   const d = e.dias.get(dia)!;
   const leitura = dia !== e.hoje;
+  const leituraParam = !!param && param !== e.hoje;
   const ordenadas = d.missoes;
 
   return (
@@ -149,11 +184,7 @@ export function Hoje({ dia: param }: { dia?: string }) {
         onSettings={() => ir('ajustes')} />
       <Semana e={e} dia={dia} />
 
-      {e.depoisDoFim && (
-        <SistemaPanel title={`Programa encerrado em ${dataNumerica(e.programa.fim)}`}>
-          <p class="t-sm" style={{ margin: 0 }}>Os {e.totalDias} dias terminaram. O fechamento completo, com estender ou recomeçar, chega na v1.1.</p>
-        </SistemaPanel>
-      )}
+      {e.depoisDoFim && !leituraParam && <Fechamento />}
 
       {leitura && (
         <div class="a-banner" role="note">
@@ -189,6 +220,8 @@ export function Hoje({ dia: param }: { dia?: string }) {
           {d.xpBonus > 0 && <span> · Missão Diária {fmtXp(d.xpBonus)}</span>}
         </span>
       </div>
+
+      <Bonus d={d} leitura={leitura} />
 
       <Avulsas e={e} d={d} leitura={leitura} />
 

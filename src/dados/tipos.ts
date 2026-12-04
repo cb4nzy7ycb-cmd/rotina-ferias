@@ -98,16 +98,24 @@ export type RecessoEncerrado = EventoBase<'recesso_encerrado', { recessoId: Ulid
 
 export type TreinoRegistrado = EventoBase<'treino_registrado', {
   variante: VarianteTreino; grupos: GrupoTreino[]; facil?: boolean;
+  /** v1.1: como foi o treino em casa; ajusta o nível de calistenia. */
+  sensacao?: 'facil' | 'certo' | 'pesado';
 }>;
 
 export type SessaoCorrigida = EventoBase<'sessao_corrigida', { inicioId: Ulid; novoFim: Epoch }>;
 export type Desfeito = EventoBase<'desfeito', { alvoId: Ulid }>;
 
+// v1.1
+export type BonusConcluido = EventoBase<'bonus_concluido', { bonus: string }>;
+export type PontosDistribuidos = EventoBase<'pontos_distribuidos', { atributo: Atributo; qtd: number }>;
+export type TituloEquipado = EventoBase<'titulo_equipado', { titulo: string | null }>;
+
 export type Evento =
   | ProgramaCriado | MissaoDefinida | MissaoArquivada
   | CronometroIniciado | CronometroParado | TempoManual | CheckIn
   | BancoUsado | PasseUsado | RecessoDefinido | RecessoEncerrado
-  | TreinoRegistrado | SessaoCorrigida | Desfeito;
+  | TreinoRegistrado | SessaoCorrigida | Desfeito
+  | BonusConcluido | PontosDistribuidos | TituloEquipado;
 
 export type TipoEvento = Evento['tipo'];
 
@@ -154,6 +162,9 @@ export interface ResumoDia {
   avulsasMin: number;
   xp: number;                 // XP ganho no dia, já com penalidades
   penalidade: { missao: MissaoId; minutos: number; cumprida: boolean } | null;
+  /** v1.1 */
+  bonusCumpridas?: string[];
+  calistenia?: { nivel: number; sensacao: 'facil' | 'certo' | 'pesado' | null };
 }
 
 export interface ResumoGeral {
@@ -171,5 +182,8 @@ export interface ResumoGeral {
   totaisMin: Record<string, number>;
   totaisPorSemana: Array<Record<string, number>>;
   dias: Record<DiaLogico, ResumoDia['status']>;
+  /** v1.1 */
+  calistenia?: { nivel: number; pontos: number };
+  titulos?: string[];
 }
 

@@ -14,6 +14,8 @@ import { executar } from '../app/executar';
 import { alterarVirada, definirRecesso, encerrarRecesso } from '../dados/comandos';
 import { dataNumerica, horaLocal, somaDias } from '../regras/tempo';
 import { faixaVirada } from '../regras/derivar';
+import { ProgramaAcoes } from './Fechamento';
+import { podeEstender } from '../dados/comandos';
 
 function Secao({ id, titulo, children }: { id: string; titulo: string; children: preact.ComponentChildren }) {
   return (
@@ -117,6 +119,9 @@ function SecaoDia() {
         {(id, d) => <TimeField id={id} value={virada} describedBy={d} onChange={setVirada} />}
       </Field>
       <Button variant="secondary" disabled={virada === e.programa.virada} onClick={() => executar(() => alterarVirada(virada), `Virada às ${virada}`)}>Salvar virada</Button>
+      {podeEstender(e) || e.depoisDoFim
+        ? <><p class="t-xs g-muted" style={{ margin: 0 }}>{podeEstender(e) ? `Reta final: dá para estender a data de fim até ${dataNumerica(somaDias(e.programa.fim, 1))}${e.depoisDoFim ? ', ou recomeçar com um programa novo' : ''}.` : 'O programa terminou: dá para recomeçar com um programa novo.'}</p><ProgramaAcoes /></>
+        : <p class="t-xs g-muted" style={{ margin: 0 }}>Estender a data de fim fica disponível a partir de {dataNumerica(somaDias(e.programa.fim, -7))}.</p>}
     </Secao>
   );
 }
@@ -195,9 +200,9 @@ export function Ajustes() {
       <SecaoRecesso />
       <SecaoDados />
       <ul class="g-list g-card" style={{ padding: '0 var(--s-3)' }}>
-        <li><button type="button" class="g-list__item" onClick={() => ir('regras')}><ShieldAlert size={20} aria-hidden="true" /><span>Regras do Hard Mode<small>sempre ativo na v1</small></span><ChevronRight size={18} aria-hidden="true" /></button></li>
+        <li><button type="button" class="g-list__item" onClick={() => ir('regras')}><ShieldAlert size={20} aria-hidden="true" /><span>Regras do Hard Mode<small>sempre ativo</small></span><ChevronRight size={18} aria-hidden="true" /></button></li>
       </ul>
-      <p class="t-xs g-muted" style={{ margin: 0, textAlign: 'center' }}>Gradus v1 · {MODO.demo ? `demonstração (${MODO.demo})` : 'dados neste aparelho'}</p>
+      <p class="t-xs g-muted" style={{ margin: 0, textAlign: 'center' }}>Gradus v1.1 · {MODO.demo ? `demonstração (${MODO.demo})` : 'dados neste aparelho'}</p>
     </div>
   );
 }

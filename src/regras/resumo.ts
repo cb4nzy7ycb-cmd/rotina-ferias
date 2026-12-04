@@ -2,6 +2,7 @@
 // A fonte da verdade continua nos eventos; ao restaurar, o app ignora estes resumos.
 import type { Atributo, DiaLogico, ResumoDia, ResumoGeral } from '../dados/tipos';
 import type { Estado } from './derivar';
+import { titulos } from './titulos';
 
 export function resumoDia(e: Estado, dia: DiaLogico): ResumoDia | null {
   const d = e.dias.get(dia);
@@ -17,6 +18,8 @@ export function resumoDia(e: Estado, dia: DiaLogico): ResumoDia | null {
     diaDoPrograma: d.n, semana: d.semana, status: d.status, minutosPorMissao, bancoUsado, checkins,
     avulsasMin: Math.round(d.avulsasMin), xp: d.xp,
     penalidade: d.penalidade ? { missao: d.penalidade.missaoRef, minutos: Math.round(d.penalidade.feitoMin), cumprida: d.penalidade.cumprida } : null,
+    bonusCumpridas: d.bonus.filter((b) => b.cumprida).map((b) => b.def.id),
+    calistenia: { nivel: d.nivelCalistenia, sensacao: d.sensacao },
   };
 }
 
@@ -37,6 +40,8 @@ export function resumoGeral(e: Estado): ResumoGeral {
     totaisMin: r(e.totaisMin),
     totaisPorSemana: e.totaisPorSemana.map(r),
     dias: Object.fromEntries([...e.dias.values()].map((d) => [d.dia, d.status])),
+    calistenia: { nivel: e.calistenia.nivel, pontos: e.calistenia.pontos },
+    titulos: titulos(e).filter((t) => t.conquistado).map((t) => t.id),
   };
 }
 
@@ -52,7 +57,8 @@ banco de horas, penalidades) é recalculado a partir dos eventos.
 Formato dos eventos: \`{ id (ULID), tipo, em (epoch ms UTC), dia, v, origem, p }\`.
 Tipos: programa_criado, missao_definida, missao_arquivada, cronometro_iniciado, cronometro_parado,
 tempo_manual, checkin, banco_usado, passe_usado, recesso_definido, recesso_encerrado,
-treino_registrado, sessao_corrigida, desfeito.
+treino_registrado, sessao_corrigida, desfeito; na v1.1, bonus_concluido, pontos_distribuidos e
+titulo_equipado (e o campo opcional sensacao em treino_registrado).
 
 Os resumos são conveniência para leitura; a fonte da verdade são os eventos.
 `;

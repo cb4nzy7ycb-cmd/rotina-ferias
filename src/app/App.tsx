@@ -14,6 +14,7 @@ import { Insights } from '../telas/Insights';
 import { Perfil } from '../telas/Perfil';
 import { Ajustes } from '../telas/Ajustes';
 import { Regras } from '../telas/Regras';
+import { Titulos } from '../telas/Titulos';
 import { Editor } from '../telas/Editor';
 import { Camadas } from '../telas/Camadas';
 import { PainelHost, TransicoesHost } from '../telas/Painel';
@@ -55,6 +56,7 @@ export function App() {
     case 'perfil': tela = <Perfil />; break;
     case 'ajustes': tela = <Ajustes />; break;
     case 'regras': tela = <Regras />; break;
+    case 'titulos': tela = <Titulos />; break;
     case 'missao': tela = <Editor id={rota.param} />; break;
     default: tela = <Hoje dia={rota.param} />;
   }

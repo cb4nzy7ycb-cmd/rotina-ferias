@@ -1,4 +1,4 @@
-// S17 Insights (básico): horas por semana com avulsas separadas, totais por missão.
+// S17 Insights: horas por semana com avulsas separadas, despertar e recolher (v1.1), totais por missão.
 import { ChartNoAxesColumn } from 'lucide-preact';
 import { useEstado } from '../dados/store';
 import { WeekBars } from '../ui/Nav';
@@ -6,6 +6,7 @@ import { StatTile } from '../ui/Status';
 import { ProgressBar } from '../ui/Progress';
 import { iconeMissao } from '../app/util';
 import { fmtMin, somaDias } from '../regras/tempo';
+import { Horarios } from './Horarios';
 
 export function Insights() {
   const e = useEstado();
@@ -51,6 +52,7 @@ export function Insights() {
             <h2 id="h-semanas" class="t-label g-muted" style={{ margin: 0 }}>Horas por semana</h2>
             <WeekBars semanas={semanas} meta={metaSemana} titulo={`Horas por semana; meta da semana ${metaSemana} h`} />
           </section>
+          <Horarios e={e} />
           <section aria-labelledby="h-totais" class="g-stack">
             <h2 id="h-totais" class="t-label g-muted" style={{ margin: 0 }}>Totais por missão</h2>
             <ul class="a-totais g-card">

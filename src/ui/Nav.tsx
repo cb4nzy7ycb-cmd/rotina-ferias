@@ -55,3 +55,50 @@ export function WeekBars({ semanas, meta, titulo }: { semanas: { rotulo: string;
     </figure>
   );
 }
+
+/**
+ * Horário de um check-in por dia (v1.1): pontos ligados, lacuna no dia sem check-in,
+ * faixa do eixo vertical fixa (de, ate) e linha tracejada do alvo. Minutos podem passar de 1440.
+ */
+export function TimeChart({ pontos, de, ate, alvo, titulo }: {
+  pontos: { rotulo: string; min: number | null }[]; de: number; ate: number; alvo: number; titulo: string;
+}) {
+  const W = 340, H = 140, pad = { l: 46, r: 18, t: 8, b: 18 };
+  const n = Math.max(1, pontos.length);
+  const x = (i: number) => pad.l + (n === 1 ? (W - pad.l - pad.r) / 2 : (i * (W - pad.l - pad.r)) / (n - 1));
+  const lim = (v: number) => Math.min(ate, Math.max(de, v));
+  const y = (v: number) => pad.t + ((lim(v) - de) / (ate - de)) * (H - pad.t - pad.b);
+  const hh = (v: number) => { const m = ((Math.round(v) % 1440) + 1440) % 1440; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
+  const segs: string[] = [];
+  let atual = '';
+  pontos.forEach((p, i) => {
+    if (p.min == null) { if (atual) segs.push(atual); atual = ''; return; }
+    atual += `${atual ? 'L' : 'M'}${x(i).toFixed(1)},${y(p.min).toFixed(1)}`;
+  });
+  if (atual) segs.push(atual);
+  const marcas = [de, alvo, ate];
+  const passo = Math.max(1, Math.ceil(n / 7));
+  return (
+    <figure style={{ margin: 0 }}>
+      <svg class="g-chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={titulo}>
+        {marcas.map((v) => <text key={v} class="g-chart__axis" x={0} y={y(v) + 4}>{hh(v)}</text>)}
+        <line class="g-chart__goal" x1={pad.l} x2={W - pad.r} y1={y(alvo)} y2={y(alvo)} />
+        {segs.map((d) => <path key={d} d={d} fill="none" stroke="var(--c-accent-strong)" stroke-width={2} />)}
+        {pontos.map((p, i) => p.min == null ? null : (
+          <circle key={i} cx={x(i)} cy={y(p.min)} r={pontos.length > 40 ? 2 : 3} fill={p.min <= alvo ? 'var(--c-success)' : 'var(--c-accent-strong)'} />
+        ))}
+        {pontos.map((p, i) => (i % passo === 0 ? <text key={`r${i}`} class="g-chart__axis" x={x(i)} y={H - 3} text-anchor="middle">{p.rotulo}</text> : null))}
+      </svg>
+      <figcaption class="g-legend" style={{ marginTop: 'var(--s-2)' }}>
+        <span><i style={{ background: 'var(--c-success)' }} />No alvo ou antes</span>
+        <span><i style={{ background: 'var(--c-accent-strong)' }} />Depois do alvo</span>
+        <span><i style={{ background: 'none', borderTop: '2px dashed var(--c-text-muted)', height: 0 }} />Alvo {hh(alvo)}</span>
+      </figcaption>
+      <table class="g-sr">
+        <caption>{titulo}</caption>
+        <thead><tr><th>Dia</th><th>Horário</th></tr></thead>
+        <tbody>{pontos.map((p, i) => <tr key={i}><td>{p.rotulo}</td><td>{p.min == null ? 'sem check-in' : hh(p.min)}</td></tr>)}</tbody>
+      </table>
+    </figure>
+  );
+}

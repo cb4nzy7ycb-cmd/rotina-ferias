@@ -7,6 +7,11 @@ import type {
 import { SEED_PROGRAMA } from '../dados/seed';
 import { MISSAO_PENALIDADE, MISSOES_DE_ESTUDO, MISSOES_DO_CORPO, REGRAS, type Rank } from './constantes';
 import { dataCivil, diaSemana, difDias, horaLocal, horaParaMin, inicioDoDia, minParaHora, minutoNoDia, somaDias } from './tempo';
+import { CALISTENIA, nivelCalistenia, type Sensacao } from './treinoCasa';
+import { bonusDoDia, type BonusDef } from './bonus';
+
+/** Pontos de atributo para distribuir a cada nível acima do 1 (v1.1). */
+export const PONTOS_POR_NIVEL = 3;
 
 const MIN = 60_000;
 
@@ -27,6 +32,7 @@ export interface MissaoDoDia {
   xp: number; excedenteMin: number;
 }
 export interface AvulsaDoDia { chave: string; titulo: string; categoria: CategoriaAvulsa; atributo: Atributo; minutos: number; manual: boolean; xp: number }
+export interface BonusDoDia { def: BonusDef; cumprida: boolean; eventoId: string | null; xp: number; feitoMin?: number; alvoMin?: number }
 export interface PenalidadeDoDia {
   origem: DiaLogico; tipo: 'cardio' | 'estudo'; missaoRef: MissaoId; feitoMin: number; metaMin: number;
   cumprida: boolean; xp: number; andamento: boolean;
@@ -44,6 +50,9 @@ export interface DiaDerivado {
   bonusPossivel: number; sequenciaAntes: number;
   minutosPorMissao: Record<string, number>;
   atributosGanho: Partial<Record<Atributo, number>>;
+  /** v1.1: nível de calistenia no início do dia e a sensação registrada no treino em casa. */
+  nivelCalistenia: number; sensacao: Sensacao | null;
+  bonus: BonusDoDia[]; xpExtras: number;
 }
 export interface Estado {
   agora: Epoch; hoje: DiaLogico; programa: Programa;
@@ -71,6 +80,14 @@ export interface Estado {
   avulsasTotalMin: number;
   ultimoEm: Epoch;
   eventosVivos: number;
+  // v1.1
+  calistenia: { pontos: number; nivel: number; faltam: number; sessoesAcademia: number; sessoesCasa: number; maximo: number };
+  pontosAtributo: { ganhos: number; distribuidos: Record<Atributo, number>; livres: number };
+  atributosBase: Record<Atributo, number>;
+  tituloEquipado: string | null;
+  /** id do último programa_criado (muda ao estender, recomeçar ou trocar a virada). */
+  programaId: string;
+  contagem: { bonus: number; treinosForca: number; penalidadesCumpridas: number };
 }
 
 // ---------------------------------------------------------------------------
@@ -196,9 +213,14 @@ export function derivar(todos: Evento[], agora: Epoch): Estado {
   // 2. programa (o último programa_criado manda) e calendário
   // A virada é versionada: cada mudança vale a partir de viradaDesde, sem reescrever dias passados.
   let programa: Programa = SEED_PROGRAMA;
+  /** id do programa_criado que abriu o programa atual (recomeçar muda o início); escolhas antigas não valem nele. */
+  let idPrograma = '';
+  let programaId = '';
   const viradas: { desde: DiaLogico; virada: Hora }[] = [];
   for (const e of vivos) {
     if (e.tipo !== 'programa_criado') continue;
+    if (!idPrograma || e.p.inicio !== programa.inicio) idPrograma = e.id;
+    programaId = e.id;
     programa = e.p;
     const desde = viradas.length === 0 ? '0000-01-01' : (e.p.viradaDesde ?? somaDias(e.dia, 1));
     while (viradas.length > 1 && viradas[viradas.length - 1].desde >= desde) viradas.pop();
@@ -315,6 +337,7 @@ export function derivar(todos: Evento[], agora: Epoch): Estado {
   const bancos = agrupar<BancoUsado>('banco_usado');
   const passes = agrupar<Extract<Evento, { tipo: 'passe_usado' }>>('passe_usado');
   const treinos = agrupar<TreinoRegistrado>('treino_registrado');
+  const bonusFeitos = agrupar<Extract<Evento, { tipo: 'bonus_concluido' }>>('bonus_concluido');
   const ultimoEm = vivos.reduce((m, e) => (e.origem === 'seed' ? m : Math.max(m, e.em)), 0);
 
   // títulos das avulsas pela chave
@@ -334,6 +357,7 @@ export function derivar(todos: Evento[], agora: Epoch): Estado {
   let avulsasTotalMin = 0;
   let xpAcum = 0, seq = 0, recorde = 0, passesUsados = 0, houveFalha = false;
   let anterior: DiaDerivado | null = null;
+  let ptsCal = 0, maxNivelCal = 1, sessoesAcademia = 0, sessoesCasa = 0, nBonus = 0, nForca = 0, nPenCumpridas = 0;
   const ultimoCalculado = hoje < fim ? hoje : fim;
   const agoraMinHoje = minutoNoDia(agora, hoje, tz);
 
@@ -455,11 +479,44 @@ export function derivar(todos: Evento[], agora: Epoch): Estado {
     }
     const avulsasMin = avulsas.reduce((s, a) => s + a.minutos, 0);
 
+    // missões bônus (v1.1): fora do status do dia; XP próprio
+    const bonus: BonusDoDia[] = [];
+    const feitosHoje = bonusFeitos.get(d) ?? [];
+    for (const def of bonusDoDia(nDoDia(d))) {
+      if (def.tipo === 'minutos') {
+        const ligada = missoes.find((m) => m.id === def.missao && m.def.modo === 'cronometro');
+        if (!ligada) continue;
+        const alvoMin = (ligada.def.metaMin ?? 0) + (def.extraMin ?? 0);
+        const cumprida = ligada.realMin >= alvoMin;
+        bonus.push({ def, cumprida, eventoId: null, xp: cumprida ? def.xp : 0, feitoMin: ligada.realMin, alvoMin });
+      } else {
+        const ev = feitosHoje.find((x) => x.p.bonus === def.id) ?? null;
+        bonus.push({ def, cumprida: !!ev, eventoId: ev?.id ?? null, xp: ev ? def.xp : 0 });
+      }
+    }
+    for (const b of bonus) if (b.cumprida) { somaAttr(b.def.atributo, b.xp); nBonus++; }
+    const xpExtras = bonus.reduce((s, b) => s + b.xp, 0);
+
+    // calistenia (v1.1): o nível do dia vem dos dias anteriores; o dia conta depois de fechado
+    const nivelCal = nivelCalistenia(ptsCal).nivel;
+    const treinosDia = treinos.get(d) ?? [];
+    let sensacao: Sensacao | null = null;
+    for (const t of treinosDia) if (t.p.variante === 'casa' && t.p.sensacao && t.p.sensacao in CALISTENIA.ajuste) sensacao = t.p.sensacao;
+    const forcaDia = missoes.find((m) => m.id === 'forca');
+    if (forcaDia?.cumprida) nForca++;
+    if (fechado && forcaDia?.cumprida) {
+      const casa = varianteDoDia(d) === 'casa';
+      if (casa) sessoesCasa++; else sessoesAcademia++;
+      ptsCal = Math.max(0, ptsCal + CALISTENIA.porSessao + (casa && sensacao ? CALISTENIA.ajuste[sensacao] : 0));
+      maxNivelCal = Math.max(maxNivelCal, nivelCalistenia(ptsCal).nivel);
+    }
+
     const xpPasses = d === fim && hoje > fim ? (programa.passes - passesUsados) * REGRAS.passe.xpPorPasseNaoUsado : 0;
     const xpMissoes = missoes.reduce((s, m) => s + m.xp, 0);
     const xpAvulsas = avulsas.reduce((s, a) => s + a.xp, 0);
     const xpPen = penalidade?.xp ?? 0;
-    const xpDia = xpMissoes + xpAvulsas + xpBonus + xpPen + xpPasses;
+    const xpDia = xpMissoes + xpAvulsas + xpBonus + xpPen + xpPasses + xpExtras;
+    if (penalidade?.cumprida) nPenCumpridas++;
     xpAcum = Math.max(0, xpAcum + xpDia);
 
     // totais (só minutos reais; a penalidade conta para a missão de referência)
@@ -475,10 +532,11 @@ export function derivar(todos: Evento[], agora: Epoch): Estado {
 
     const dd: DiaDerivado = {
       dia: d, n: nDoDia(d), semana: semanaDoDia(d), fechado, status, missoes, falhas, avulsas, avulsasMin, penalidade, passe,
-      variante: varianteDoDia(d), treinos: treinos.get(d) ?? [],
+      variante: varianteDoDia(d), treinos: treinosDia,
       trechos: trechosPorDia.get(d) ?? [], manuais: manuais.get(d) ?? [], checkins: checkins.get(d) ?? [], bancos: bancos.get(d) ?? [],
       cumpridas, programadas, xpMissoes, xpAvulsas, xpBonus, xpPenalidade: xpPen, xpPasses, xp: xpDia, xpAcumulado: xpAcum,
       bonusPossivel: bonusDiario(seqAntes + 1), sequenciaAntes: seqAntes, minutosPorMissao, atributosGanho: ganho,
+      nivelCalistenia: nivelCal, sensacao, bonus, xpExtras,
     };
     dias.set(d, dd);
     anterior = dd;
@@ -487,14 +545,30 @@ export function derivar(todos: Evento[], agora: Epoch): Estado {
   // 8. totais gerais
   const { nivel, xpNoNivel, xpParaProximo } = nivelDe(xpAcum);
   const { rank, proximo } = rankDe(xpAcum);
-  const atributos = Object.fromEntries(
+  const atributosBase = Object.fromEntries(
     Object.entries(atributosXp).map(([k, v]) => [k, Math.floor(v / REGRAS.atributoDivisor)]),
+  ) as Record<Atributo, number>;
+  // pontos de atributo (v1.1): 3 por nível acima do 1; valem na ordem em que foram dados, até o que o nível atual permite
+  const ganhos = (nivel - 1) * PONTOS_POR_NIVEL;
+  const distribuidos: Record<Atributo, number> = { forca: 0, vigor: 0, inteligencia: 0, linguagem: 0, sabedoria: 0, disciplina: 0 };
+  let usados = 0;
+  let tituloEquipado: string | null = null;
+  for (const ev of vivos) {
+    if (ev.id < idPrograma) continue;
+    if (ev.tipo === 'titulo_equipado') tituloEquipado = typeof ev.p.titulo === 'string' ? ev.p.titulo : null;
+    if (ev.tipo !== 'pontos_distribuidos') continue;
+    const q = Math.floor(Number(ev.p.qtd));
+    if (!Number.isFinite(q) || q <= 0 || !(ev.p.atributo in distribuidos) || usados + q > ganhos) continue;
+    distribuidos[ev.p.atributo] += q; usados += q;
+  }
+  const atributos = Object.fromEntries(
+    Object.entries(atributosBase).map(([k, v]) => [k, v + distribuidos[k as Atributo]]),
   ) as Record<Atributo, number>;
   const hojeDer = dias.get(hoje);
   const atributosHoje: Partial<Record<Atributo, number>> = {};
   if (hojeDer) for (const [k, v] of Object.entries(hojeDer.atributosGanho)) {
     const antes = Math.floor((atributosXp[k as Atributo] - v) / REGRAS.atributoDivisor);
-    const g = atributos[k as Atributo] - antes;
+    const g = atributosBase[k as Atributo] - antes;
     if (g > 0) atributosHoje[k as Atributo] = g;
   }
 
@@ -528,5 +602,9 @@ export function derivar(todos: Evento[], agora: Epoch): Estado {
     sequencia: { atual: seq, recorde, estado: estadoSeq },
     passesRestantes: programa.passes - passesUsados, passesUsados,
     banco, cronometro, totaisMin, totaisPorSemana, avulsasTotalMin, ultimoEm, eventosVivos: vivos.length,
+    calistenia: { pontos: ptsCal, ...nivelCalistenia(ptsCal), sessoesAcademia, sessoesCasa, maximo: maxNivelCal },
+    pontosAtributo: { ganhos, distribuidos, livres: ganhos - usados },
+    atributosBase, tituloEquipado, programaId,
+    contagem: { bonus: nBonus, treinosForca: nForca, penalidadesCumpridas: nPenCumpridas },
   };
 }

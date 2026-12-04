@@ -32,7 +32,10 @@ export async function importar(arquivo: File): Promise<number> {
   try { j = JSON.parse(texto); } catch { throw new Error('O arquivo não é um JSON válido.'); }
   if (!Array.isArray(j.eventos)) throw new Error('O arquivo não tem a lista de eventos do Gradus.');
   const validos = j.eventos.filter((e) => typeof e?.id === 'string' && typeof e?.tipo === 'string' && typeof e?.dia === 'string' && typeof e?.em === 'number');
+  const existentes = new Set(todosEventos().map((e) => e.id));
+  const novos = validos.filter((e) => !existentes.has(e.id));
   const n = await unirEventos(validos, 'restauracao');
-  if (n) await marcarSujos(validos);
+  // só os dias dos eventos realmente novos sobem de novo
+  if (n) await marcarSujos(novos);
   return n;
 }

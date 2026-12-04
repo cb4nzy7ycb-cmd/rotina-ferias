@@ -1,6 +1,6 @@
 // Folhas e modais: S12 opções da missão, check-in com desafio, lançar tempo, banco, histórico,
 // treino do dia, registro de avulsa e confirmação destrutiva.
-import { useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import {
   Play, Pause, PenLine, PiggyBank, Ticket, Pencil, Archive, History, Dumbbell, Sunrise, Moon, Undo2, Clock, Check,
 } from 'lucide-preact';
@@ -18,7 +18,8 @@ import {
 import { tituloMissao, NOME_VARIANTE, fmtXp } from '../app/util';
 import { dataNumerica, diaSemana, fmtMin, horaLocal, horaParaMin, meiaNoiteDoDia } from '../regras/tempo';
 import { CATEGORIAS, MISSAO_PENALIDADE, REGRAS } from '../regras/constantes';
-import { TREINO_CASA, GRUPOS } from '../regras/treinoCasa';
+import { treinoCasa, GRUPOS, CALISTENIA, NOME_SENSACAO, type Sensacao } from '../regras/treinoCasa';
+import { palavraDoDia } from '../regras/palavras';
 import { ATRIBUTOS } from '../ui/icons';
 import { chaveAlvo } from '../regras/derivar';
 
@@ -125,13 +126,25 @@ const novaConta = () => {
 };
 
 function CheckinModal({ e, missao }: { e: Estado; missao: string }) {
-  const [etapa, setEtapa] = useState<'segurar' | 'conta'>('segurar');
+  const [etapa, setEtapa] = useState<'segurar' | 'palavra' | 'conta'>('segurar');
   const [conta, setConta] = useState(novaConta);
   const [resp, setResp] = useState('');
   const [erro, setErro] = useState<string>();
-  const m = e.dias.get(e.hoje)?.missoes.find((x) => x.id === missao);
-  if (!m) return null;
+  const [errouPalavra, setErrouPalavra] = useState(false);
+  const grupo = useRef<HTMLDivElement>(null);
+  // teclado e leitor de tela: o botão de segurar some, o foco vai para a primeira alternativa
+  // a tecla ou o dedo que segurava o botão não pode escolher uma alternativa ao soltar
+  const abriuEm = useRef(0);
+  useEffect(() => { if (etapa === 'palavra') { abriuEm.current = Date.now(); grupo.current?.querySelector('button')?.focus(); } }, [etapa]);
+  const d = e.dias.get(e.hoje);
+  const m = d?.missoes.find((x) => x.id === missao);
+  if (!d || !m) return null;
   const recolher = missao === 'recolher';
+  const { palavra, opcoes } = palavraDoDia(d.n);
+  const registrar = async (tipo: 'soma' | 'palavra') => {
+    fechar();
+    await executar(() => checkIn(missao, tipo), (evs) => `${m.def.titulo} às ${evs[0] ? horaLocal(evs[0].em, e.programa.tz) : ''}`);
+  };
   const enviar = async (ev: Event) => {
     ev.preventDefault();
     if (Number(resp) !== conta.a + conta.b) {
@@ -139,20 +152,41 @@ function CheckinModal({ e, missao }: { e: Estado; missao: string }) {
       setConta(novaConta()); setResp('');
       return;
     }
-    fechar();
-    await executar(() => checkIn(missao, 'soma'), (evs) => `${m.def.titulo} às ${evs[0] ? horaLocal(evs[0].em, e.programa.tz) : ''}`);
+    await registrar('soma');
   };
   return (
     <Modal title={m.def.titulo} onClose={fechar} labelledIcon={recolher ? <Moon size={28} aria-hidden="true" /> : <Sunrise size={28} aria-hidden="true" />}>
-      {etapa === 'segurar' ? (
+      {etapa === 'segurar' && (
         <>
           <p class="t-sm g-muted" style={{ margin: 0 }}>Alvo {m.def.alvoHora}. Segure o botão para confirmar que está {recolher ? 'indo deitar' : 'acordado'}.</p>
-          <HoldButton label={recolher ? 'Fui deitar' : 'Acordei'} sublabel="segure" onDone={() => setEtapa('conta')}
+          <HoldButton label={recolher ? 'Fui deitar' : 'Acordei'} sublabel="segure" onDone={() => setEtapa('palavra')}
             icon={recolher ? <Moon size={22} aria-hidden="true" /> : <Sunrise size={22} aria-hidden="true" />} />
           <Button variant="ghost" onClick={fechar}>Cancelar</Button>
         </>
-      ) : (
+      )}
+      {etapa === 'palavra' && (
+        <div class="g-stack" style={{ width: '100%' }}>
+          <p class="t-xs g-muted" style={{ margin: 0 }}>{recolher ? 'Revisão da palavra do dia' : 'Palavra do dia'}</p>
+          <p class="a-desafio" lang="en" style={{ margin: 0 }}>{palavra.en}</p>
+          <div class="g-stack" role="group" aria-label={`O que significa ${palavra.en}?`} ref={grupo}>
+            {opcoes.map((o) => (
+              <Button key={o} variant="secondary" block onClick={async () => {
+                if (Date.now() - abriuEm.current < 400) return;
+                if (o === palavra.pt) return registrar('palavra');
+                setErrouPalavra(true); setEtapa('conta');
+              }}>{o}</Button>
+            ))}
+          </div>
+          <Button variant="ghost" onClick={fechar}>Cancelar</Button>
+        </div>
+      )}
+      {etapa === 'conta' && (
         <form onSubmit={enviar} class="g-stack" style={{ width: '100%' }}>
+          {errouPalavra && (
+            <p class="t-sm" role="status" style={{ margin: 0 }}>
+              <span lang="en">{palavra.en}</span> = <strong>{palavra.pt}</strong>.{palavra.dica && <><br /><span class="g-muted" lang="en">{palavra.dica}</span></>}<br />Agora, uma conta.
+            </p>
+          )}
           <p class="a-desafio" style={{ margin: 0 }} aria-hidden="true">{conta.a} + {conta.b}</p>
           <Field label={`Quanto é ${conta.a} mais ${conta.b}?`} error={erro}>
             {(id, desc) => (
@@ -279,32 +313,56 @@ function Historico({ e, missao, dia, titulo }: { e: Estado; missao: string; dia:
 }
 
 // ---------------------------------------------------------------------------
-// Treino do dia: grupos na academia, treino fixo em casa
+// Treino do dia: grupos na academia; em casa, calistenia militar no nível do dia (v1.1)
 
 function Treino({ e }: { e: Estado }) {
   const d = e.dias.get(e.hoje);
   const [grupos, setGrupos] = useState<GrupoTreino[]>([]);
   if (!d) return null;
-  const dow = diaSemana(e.hoje);
   const casa = d.variante === 'casa';
-  const plano = dow !== 7 ? TREINO_CASA[dow as 1] : null;
+  const plano = treinoCasa(diaSemana(e.hoje), d.nivelCalistenia);
   const feitos = d.treinos;
+  const cal = e.calistenia;
+  const forca = d.missoes.find((m) => m.id === 'forca');
   return (
     <BottomSheet title={`Treino de hoje · ${NOME_VARIANTE[d.variante]}`} onClose={fechar}>
       <div class="g-stack">
         {feitos.length > 0 && (
           <p class="t-sm s-success" style={{ margin: 0, display: 'flex', gap: 'var(--s-2)', alignItems: 'center' }}>
-            <Check size={16} aria-hidden="true" />Registrado: {feitos.map((t) => (t.p.variante === 'casa' ? 'treino em casa' : t.p.grupos.map((g) => GRUPOS.find((x) => x.valor === g)?.nome).join(', ') || 'academia')).join(' · ')}
+            <Check size={16} aria-hidden="true" />Registrado: {feitos.map((t) => (t.p.variante === 'casa' ? `treino em casa${t.p.sensacao ? ` (${NOME_SENSACAO[t.p.sensacao].toLowerCase()})` : ''}` : t.p.grupos.map((g) => GRUPOS.find((x) => x.valor === g)?.nome).join(', ') || 'academia')).join(' · ')}
           </p>
         )}
         {casa && plano && (
           <>
-            <p class="t-sm" style={{ margin: 0 }}><strong>{plano.foco}</strong><br /><span class="g-muted">Aquecimento: {plano.aquecimento}</span></p>
-            <ul class="a-exercicios">
-              {plano.blocos.map((x) => <li key={x.nome}><span>{x.nome}{x.nota && <small>{x.nota}</small>}</span><span class="g-num g-muted">{x.series} × {x.reps}</span></li>)}
-            </ul>
-            <p class="t-xs g-muted" style={{ margin: 0 }}>{plano.descanso}. A meta segue no cronômetro: {fmtMin(d.missoes.find((m) => m.id === 'forca')?.def.metaMin ?? 60)}.</p>
-            <Button block onClick={async () => { fechar(); await executar(() => registrarTreino('casa', []), 'Treino em casa registrado'); }}>Marcar treino em casa feito</Button>
+            <div class="a-nivel-cal">
+              <p class="t-sm" style={{ margin: 0 }}><strong>{plano.foco}</strong></p>
+              <p class="t-xs g-muted" style={{ margin: 0 }}>
+                Calistenia nível {plano.nivel} de {CALISTENIA.nivelMax} · {plano.degrau} · {plano.minutos} min
+                {cal.nivel > d.nivelCalistenia ? '' : cal.faltam > 0 ? ` · faltam ${cal.faltam} ponto(s) para o nível ${cal.nivel + 1}` : ''}
+              </p>
+            </div>
+            {plano.blocos.map((b) => (
+              <section key={b.titulo} aria-label={`${b.titulo}, ${b.minutos} minutos`} class="a-bloco">
+                <h3 class="t-label" style={{ margin: 0 }}>{b.titulo} <span class="g-muted">· {b.minutos} min</span></h3>
+                <p class="t-xs g-muted" style={{ margin: 0 }}>{b.formato}</p>
+                <ul class="a-exercicios">
+                  {b.exercicios.map((x) => <li key={x.nome}><span>{x.nome}{x.nota && <small>{x.nota}</small>}</span><span class="g-num g-muted">{x.series > 1 ? `${x.series} × ` : ''}{x.reps}</span></li>)}
+                </ul>
+              </section>
+            ))}
+            <p class="t-xs g-muted" style={{ margin: 0 }}>Rode o cronômetro do Treino de força durante a sessão: a meta é {fmtMin(forca?.def.metaMin ?? 60)}.</p>
+            <div class="g-field">
+              <span class="g-field__label" id="lbl-sensacao">Como foi o treino?</span>
+              <div class="a-chips" role="group" aria-labelledby="lbl-sensacao">
+                {(Object.keys(NOME_SENSACAO) as Sensacao[]).map((s) => (
+                  <button key={s} type="button" aria-pressed={d.sensacao === s}
+                    onClick={async () => { fechar(); await executar(() => registrarTreino('casa', [], s), `Treino em casa: ${NOME_SENSACAO[s].toLowerCase()}`); }}>
+                    {NOME_SENSACAO[s]}
+                  </button>
+                ))}
+              </div>
+              <span class="t-xs g-muted">Fácil sobe o nível mais rápido; pesado faz descer. Vale quando o treino de força do dia é cumprido.</span>
+            </div>
           </>
         )}
         {casa && !plano && <p class="t-sm g-muted" style={{ margin: 0 }}>Domingo sem treino programado.</p>}
@@ -318,6 +376,7 @@ function Treino({ e }: { e: Estado }) {
               ))}
             </div>
             <Button block disabled={!grupos.length} onClick={async () => { fechar(); await executar(() => registrarTreino('academia', grupos), 'Treino registrado'); }}>Registrar grupos</Button>
+            <p class="t-xs g-muted" style={{ margin: 0 }}>Cada treino de academia cumprido também conta para o nível de calistenia (hoje: nível {cal.nivel} de {CALISTENIA.nivelMax}).</p>
           </>
         )}
         <p class="t-xs g-muted" style={{ margin: 0 }}>Recesso da academia: nos Ajustes. Durante o recesso, o treino vira Em casa sozinho.</p>
