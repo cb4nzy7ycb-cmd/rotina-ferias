@@ -16,7 +16,7 @@ export function resumoDia(e: Estado, dia: DiaLogico): ResumoDia | null {
   const minutosPorMissao = Object.fromEntries(Object.entries(d.minutosPorMissao).map(([k, v]) => [k, Math.round(v)]));
   return {
     diaDoPrograma: d.n, semana: d.semana, status: d.status, minutosPorMissao, bancoUsado, checkins,
-    avulsasMin: Math.round(d.avulsasMin), xp: d.xp,
+    avulsasMin: Math.round(d.avulsasMin), ...(d.avulsasReps ? { avulsasReps: d.avulsasReps } : {}), xp: d.xp,
     penalidade: d.penalidade ? { missao: d.penalidade.missaoRef, minutos: Math.round(d.penalidade.feitoMin), cumprida: d.penalidade.cumprida } : null,
     bonusCumpridas: d.bonus.filter((b) => b.cumprida).map((b) => b.def.id),
     calistenia: { nivel: d.nivelCalistenia, sensacao: d.sensacao },
@@ -58,7 +58,8 @@ Formato dos eventos: \`{ id (ULID), tipo, em (epoch ms UTC), dia, v, origem, p }
 Tipos: programa_criado, missao_definida, missao_arquivada, cronometro_iniciado, cronometro_parado,
 tempo_manual, checkin, banco_usado, passe_usado, recesso_definido, recesso_encerrado,
 treino_registrado, sessao_corrigida, desfeito; na v1.1, bonus_concluido, pontos_distribuidos e
-titulo_equipado (e o campo opcional sensacao em treino_registrado).
+titulo_equipado (e o campo opcional sensacao em treino_registrado); na v1.2, repeticoes_registradas
+(avulsa de Força contada em repetições, campo reps).
 
 Os resumos são conveniência para leitura; a fonte da verdade são os eventos.
 `;

@@ -136,6 +136,15 @@ export function lancarTempo(alvo: Alvo, minutos: number, nota?: string) {
   return gravar(() => [{ tipo: 'tempo_manual', p: { alvo, minutos, ...(nota ? { nota } : {}) }, origem: 'manual' }]);
 }
 
+/** v1.2: avulsa de Força em repetições, sem tempo. */
+export function lancarRepeticoes(alvo: Alvo, reps: number) {
+  const e = estadoAtual();
+  if (e.antesDoInicio || e.depoisDoFim) throw new ErroDeRegra('Fora do período do programa.');
+  if (!('avulsa' in alvo)) throw new ErroDeRegra('Repetições só valem para avulsas.');
+  if (!Number.isInteger(reps) || reps < 1 || reps > REGRAS.avulsaRepsMax) throw new ErroDeRegra(`Informe de 1 a ${REGRAS.avulsaRepsMax} repetições.`);
+  return gravar(() => [{ tipo: 'repeticoes_registradas', p: { alvo, reps }, origem: 'manual' }]);
+}
+
 // ---------------------------------------------------------------------------
 // Check-in, banco, passe, desfazer
 

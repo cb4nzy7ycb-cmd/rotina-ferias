@@ -26,6 +26,9 @@ export const REGRAS = {
   },
   missaoDiaria: { base: 50, porDiaDeSequencia: 5, teto: 150 },
   avulsaXpPorMin: 0.5,
+  /** v1.2: avulsa de Força em repetições; 10 repetições = 1 XP. */
+  avulsaXpPorRep: 0.1,
+  avulsaRepsMax: 2000,
   banco: { coberturaMaxima: 0.5, validadeDias: 7 },
   penalidade: { minutos: 30, xpSeFalhar: -100 },
   passe: { xpPorPasseNaoUsado: 200 },

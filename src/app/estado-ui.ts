@@ -1,7 +1,7 @@
 // Estado da interface que não é dado do jogo: rota (hash, para o GitHub Pages), folha ou modal
 // aberto e a fila de toasts. Lojinhas mínimas com ganchos, sem biblioteca.
 import { useEffect, useState } from 'preact/hooks';
-import type { Alvo, MissaoId } from '../dados/tipos';
+import type { Alvo, Atributo, CategoriaAvulsa, MissaoId } from '../dados/tipos';
 
 function loja<T>(inicial: T) {
   let v = inicial;
@@ -49,7 +49,7 @@ export type Camada =
   | { tipo: 'banco'; missao: MissaoId }
   | { tipo: 'historico'; missao: string; dia: string; titulo: string }
   | { tipo: 'treino' }
-  | { tipo: 'avulsa' }
+  | { tipo: 'avulsa'; inicial?: { titulo: string; categoria: CategoriaAvulsa; atributo: Atributo } }
   | { tipo: 'confirmar'; titulo: string; texto: string; acao: string; perigo?: boolean; onSim: () => void | Promise<unknown> }
   | null;
 

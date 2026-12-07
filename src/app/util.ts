@@ -49,4 +49,6 @@ export function propsTaskRow(e: Estado, m: MissaoDoDia, dia: string, leitura: bo
   };
 }
 
+/** v1.2: '1 repetição', '120 repetições'. */
+export const fmtReps = (n: number) => `${n.toLocaleString('pt-BR')} ${n === 1 ? 'repetição' : 'repetições'}`;
 export const fmtXp = (n: number) => `${n > 0 ? '+' : ''}${Math.round(n).toLocaleString('pt-BR')} XP`;

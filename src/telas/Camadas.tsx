@@ -13,9 +13,9 @@ import { Field, Stepper, Segmented, TimeField } from '../ui/Form';
 import { abrir, fechar, ir, useCamada, type Camada } from '../app/estado-ui';
 import { executar } from '../app/executar';
 import {
-  bancoPossivel, checkIn, corrigirSessao, desfazer, iniciarCronometro, lancarTempo, pararCronometro, registrarTreino, usarBanco, usarPasse, arquivarMissao,
+  bancoPossivel, checkIn, corrigirSessao, desfazer, iniciarCronometro, lancarRepeticoes, lancarTempo, pararCronometro, registrarTreino, usarBanco, usarPasse, arquivarMissao,
 } from '../dados/comandos';
-import { tituloMissao, NOME_VARIANTE, fmtXp } from '../app/util';
+import { tituloMissao, NOME_VARIANTE, fmtXp, fmtReps } from '../app/util';
 import { dataNumerica, diaSemana, fmtMin, horaLocal, horaParaMin, meiaNoiteDoDia } from '../regras/tempo';
 import { CATEGORIAS, MISSAO_PENALIDADE, REGRAS } from '../regras/constantes';
 import { treinoCasa, GRUPOS, CALISTENIA, NOME_SENSACAO, type Sensacao } from '../regras/treinoCasa';
@@ -388,20 +388,36 @@ function Treino({ e }: { e: Estado }) {
 // ---------------------------------------------------------------------------
 // Registrar avulsa
 
-function Avulsa({ e }: { e: Estado }) {
+function Avulsa({ e, inicial }: { e: Estado; inicial?: Extract<Alvo, { avulsa: unknown }>['avulsa'] }) {
   const recentes = useMemo(() => {
     const m = new Map<string, Extract<Alvo, { avulsa: unknown }>['avulsa']>();
     for (const x of [...todosEventos()].reverse()) {
-      if ((x.tipo === 'cronometro_iniciado' || x.tipo === 'tempo_manual') && 'avulsa' in x.p.alvo && !m.has(x.p.alvo.avulsa.titulo)) m.set(x.p.alvo.avulsa.titulo, x.p.alvo.avulsa);
+      if ((x.tipo === 'cronometro_iniciado' || x.tipo === 'tempo_manual' || x.tipo === 'repeticoes_registradas') && 'avulsa' in x.p.alvo && !m.has(x.p.alvo.avulsa.titulo)) m.set(x.p.alvo.avulsa.titulo, x.p.alvo.avulsa);
       if (m.size >= 4) break;
     }
     return [...m.values()];
   }, []);
-  const [titulo, setTitulo] = useState('');
-  const [cat, setCat] = useState<CategoriaAvulsa>('faculdade');
-  const [attr, setAttr] = useState<Atributo>(REGRAS.atributoAvulsa.faculdade);
+  const [titulo, setTitulo] = useState(inicial?.titulo ?? '');
+  const [cat, setCat] = useState<CategoriaAvulsa>(inicial?.categoria ?? 'faculdade');
+  const [attr, setAttr] = useState<Atributo>(inicial?.atributo ?? REGRAS.atributoAvulsa.faculdade);
   const [min, setMin] = useState(30);
   const [erro, setErro] = useState<string>();
+  // v1.2: Força conta em repetições, não em tempo
+  const forca = attr === 'forca';
+  const [reps, setReps] = useState('');
+  const [erroReps, setErroReps] = useState<string>();
+  const nReps = /^\d+$/.test(reps) ? Number(reps) : 0;
+  const maxReps = REGRAS.avulsaRepsMax;
+  const somarReps = (n: number) => { setReps(String(Math.min(maxReps, nReps + n))); setErroReps(undefined); };
+  const chaveAtual = titulo.trim() ? chaveAlvo({ avulsa: { titulo: titulo.trim().slice(0, 60), categoria: cat, atributo: attr } }) : null;
+  const repsDeHoje = forca && chaveAtual ? (e.dias.get(e.hoje)?.repeticoes ?? []).filter((x) => chaveAlvo(x.p.alvo) === chaveAtual) : [];
+  const lancarReps = async () => {
+    const a = alvo();
+    if (!(nReps >= 1 && nReps <= maxReps)) { setErroReps(`Informe de 1 a ${maxReps} repetições.`); return; }
+    if (!a) return;
+    fechar();
+    await executar(() => lancarRepeticoes(a, nReps), `${titulo.trim()}: ${fmtReps(nReps)}`);
+  };
   const alvo = (): Alvo | null => {
     const t = titulo.trim();
     if (!t) { setErro('Dê um título à atividade.'); return null; }
@@ -429,14 +445,48 @@ function Avulsa({ e }: { e: Estado }) {
             ))}
           </div>
         </div>
-        <Button block size="lg" onClick={async () => { const a = alvo(); if (!a) return; fechar(); await executar(() => iniciarCronometro(a)); }}>
-          <Play size={18} aria-hidden="true" />Iniciar cronômetro
-        </Button>
-        <Stepper label="Minutos para lançar" value={min} onChange={setMin} step={15} min={5} max={600} />
-        <Button block variant="secondary" onClick={async () => { const a = alvo(); if (!a) return; fechar(); await executar(() => lancarTempo(a, min), `${titulo.trim()}: ${fmtMin(min)}`); }}>
-          <PenLine size={18} aria-hidden="true" />Lançar {fmtMin(min)} à mão
-        </Button>
-        <p class="t-xs g-muted" style={{ margin: 0 }}>{fmtXp(min * REGRAS.avulsaXpPorMin)} por {fmtMin(min)}, em {ATRIBUTOS[attr].nome}. {e.cronometro ? 'Iniciar pausa o cronômetro que está rodando.' : ''}</p>
+        {forca ? (
+          <>
+            <Field label="Repetições" error={erroReps} hint="Força conta em repetições, sem cronômetro.">
+              {(id, desc) => <input id={id} class="g-input" type="text" inputMode="numeric" pattern="[0-9]*" autoComplete="off" maxLength={4}
+                value={reps} aria-describedby={desc} aria-invalid={erroReps ? 'true' : undefined}
+                onInput={(x) => { const el = x.target as HTMLInputElement; const v = el.value.replace(/\D/g, '').slice(0, 4); el.value = v; setReps(v); setErroReps(undefined); }} />}
+            </Field>
+            <div class="a-chips" role="group" aria-label="Somar repetições">
+              {[10, 20, 50, 100].map((n) => <button key={n} type="button" aria-label={`Somar ${n} repetições`} onClick={() => somarReps(n)}>+{n}</button>)}
+            </div>
+            <Button block size="lg" onClick={lancarReps}>
+              <PenLine size={18} aria-hidden="true" />{nReps > 0 ? `Lançar ${fmtReps(nReps)}` : 'Lançar repetições'}
+            </Button>
+            <p class="t-xs g-muted" style={{ margin: 0 }}>
+              {nReps > 0 ? `${fmtXp(Math.round(nReps * REGRAS.avulsaXpPorRep))} por ${fmtReps(nReps)}, em Força.` : `${fmtXp(Math.round(10 * REGRAS.avulsaXpPorRep))} a cada 10 repetições, em Força.`}
+            </p>
+            {repsDeHoje.length > 0 && (
+              <ul class="a-hist" aria-label="Lançadas hoje">
+                {repsDeHoje.map((x) => (
+                  <li key={x.id}>
+                    <span>{fmtReps(x.p.reps)}<small>às {horaLocal(x.em, e.programa.tz)}</small></span>
+                    <Button variant="ghost" size="sm" iconOnly label={`Desfazer: ${fmtReps(x.p.reps)} às ${horaLocal(x.em, e.programa.tz)}`}
+                      onClick={async () => { await executar(() => desfazer(x.id), 'Registro desfeito'); }}>
+                      <Undo2 size={18} aria-hidden="true" />
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </>
+        ) : (
+          <>
+            <Button block size="lg" onClick={async () => { const a = alvo(); if (!a) return; fechar(); await executar(() => iniciarCronometro(a)); }}>
+              <Play size={18} aria-hidden="true" />Iniciar cronômetro
+            </Button>
+            <Stepper label="Minutos para lançar" value={min} onChange={setMin} step={15} min={5} max={600} />
+            <Button block variant="secondary" onClick={async () => { const a = alvo(); if (!a) return; fechar(); await executar(() => lancarTempo(a, min), `${titulo.trim()}: ${fmtMin(min)}`); }}>
+              <PenLine size={18} aria-hidden="true" />Lançar {fmtMin(min)} à mão
+            </Button>
+            <p class="t-xs g-muted" style={{ margin: 0 }}>{fmtXp(min * REGRAS.avulsaXpPorMin)} por {fmtMin(min)}, em {ATRIBUTOS[attr].nome}. {e.cronometro ? 'Iniciar pausa o cronômetro que está rodando.' : ''}</p>
+          </>
+        )}
       </div>
     </BottomSheet>
   );
@@ -469,7 +519,7 @@ export function Camadas() {
     case 'banco': return <Banco e={e} missao={c.missao} />;
     case 'historico': return <Historico e={e} missao={c.missao} dia={c.dia} titulo={c.titulo} />;
     case 'treino': return <Treino e={e} />;
-    case 'avulsa': return <Avulsa e={e} />;
+    case 'avulsa': return <Avulsa e={e} inicial={c.inicial} />;
     case 'confirmar': return <Confirmar c={c} />;
   }
 }

@@ -2,7 +2,7 @@
 // Regras em replica/architecture.md, seção "Regras do jogo".
 import type {
   Alvo, Atributo, CategoriaAvulsa, DiaLogico, Epoch, Evento, Hora, MissaoDefinida, MissaoId, ProgramaCriado,
-  ResumoDia, TreinoRegistrado, VarianteTreino, CheckIn, TempoManual, BancoUsado,
+  ResumoDia, TreinoRegistrado, VarianteTreino, CheckIn, TempoManual, RepeticoesRegistradas, BancoUsado,
 } from '../dados/tipos';
 import { SEED_PROGRAMA } from '../dados/seed';
 import { MISSAO_PENALIDADE, MISSOES_DE_ESTUDO, MISSOES_DO_CORPO, REGRAS, type Rank } from './constantes';
@@ -31,7 +31,7 @@ export interface MissaoDoDia {
   janelaAberta: boolean; janelaMotivo?: string;
   xp: number; excedenteMin: number;
 }
-export interface AvulsaDoDia { chave: string; titulo: string; categoria: CategoriaAvulsa; atributo: Atributo; minutos: number; manual: boolean; xp: number }
+export interface AvulsaDoDia { chave: string; titulo: string; categoria: CategoriaAvulsa; atributo: Atributo; minutos: number; manual: boolean; xp: number; /** v1.2 */ reps: number }
 export interface BonusDoDia { def: BonusDef; cumprida: boolean; eventoId: string | null; xp: number; feitoMin?: number; alvoMin?: number }
 export interface PenalidadeDoDia {
   origem: DiaLogico; tipo: 'cardio' | 'estudo'; missaoRef: MissaoId; feitoMin: number; metaMin: number;
@@ -40,11 +40,11 @@ export interface PenalidadeDoDia {
 export interface DiaDerivado {
   dia: DiaLogico; n: number; semana: number; fechado: boolean; status: StatusDia;
   missoes: MissaoDoDia[]; falhas: MissaoId[];
-  avulsas: AvulsaDoDia[]; avulsasMin: number;
+  avulsas: AvulsaDoDia[]; avulsasMin: number; /** v1.2 */ avulsasReps: number;
   penalidade: PenalidadeDoDia | null;
   passe: { id: string } | null;
   variante: VarianteTreino; treinos: TreinoRegistrado[];
-  trechos: Trecho[]; manuais: TempoManual[]; checkins: CheckIn[]; bancos: BancoUsado[];
+  trechos: Trecho[]; manuais: TempoManual[]; repeticoes: RepeticoesRegistradas[]; checkins: CheckIn[]; bancos: BancoUsado[];
   cumpridas: number; programadas: number;
   xpMissoes: number; xpAvulsas: number; xpBonus: number; xpPenalidade: number; xpPasses: number; xp: number; xpAcumulado: number;
   bonusPossivel: number; sequenciaAntes: number;
@@ -333,6 +333,7 @@ export function derivar(todos: Evento[], agora: Epoch): Estado {
   };
   const manuais = agrupar<TempoManual>('tempo_manual');
   for (const [dia, lista] of manuais) for (const e of lista) addMin(dia, chaveAlvo(e.p.alvo), e.p.minutos);
+  const repeticoes = agrupar<RepeticoesRegistradas>('repeticoes_registradas');
   const checkins = agrupar<CheckIn>('checkin');
   const bancos = agrupar<BancoUsado>('banco_usado');
   const passes = agrupar<Extract<Evento, { tipo: 'passe_usado' }>>('passe_usado');
@@ -343,7 +344,7 @@ export function derivar(todos: Evento[], agora: Epoch): Estado {
   // títulos das avulsas pela chave
   const avulsaInfo = new Map<string, { titulo: string; categoria: CategoriaAvulsa; atributo: Atributo }>();
   for (const e of vivos) {
-    if ((e.tipo === 'cronometro_iniciado' || e.tipo === 'tempo_manual') && 'avulsa' in e.p.alvo) avulsaInfo.set(chaveAlvo(e.p.alvo), e.p.alvo.avulsa);
+    if ((e.tipo === 'cronometro_iniciado' || e.tipo === 'tempo_manual' || e.tipo === 'repeticoes_registradas') && 'avulsa' in e.p.alvo) avulsaInfo.set(chaveAlvo(e.p.alvo), e.p.alvo.avulsa);
   }
   const manualPorDia = new Map<DiaLogico, Set<string>>();
   for (const [dia, lista] of manuais) manualPorDia.set(dia, new Set(lista.map((e) => chaveAlvo(e.p.alvo))));
@@ -469,15 +470,28 @@ export function derivar(todos: Evento[], agora: Epoch): Estado {
     }
 
     // avulsas
+    // v1.2: repetições (só avulsas, válidas); minutos e repetições da mesma atividade somam numa linha
+    const repsDia = new Map<string, number>();
+    for (const r of repeticoes.get(d) ?? []) {
+      if (!('avulsa' in r.p.alvo)) continue;
+      const n = Number(r.p.reps);
+      if (!Number.isFinite(n) || n <= 0) continue;
+      const k = chaveAlvo(r.p.alvo);
+      repsDia.set(k, (repsDia.get(k) ?? 0) + Math.round(n));
+    }
     const avulsas: AvulsaDoDia[] = [];
-    for (const [chave, m] of mins) {
+    const chavesAvulsas = [...mins.keys(), ...[...repsDia.keys()].filter((k) => !mins.has(k))];
+    for (const chave of chavesAvulsas) {
       if (!chave.startsWith('avulsa:')) continue;
       const info = avulsaInfo.get(chave)!;
-      const xp = Math.round(m * REGRAS.avulsaXpPorMin);
+      const m = mins.get(chave) ?? 0;
+      const reps = repsDia.get(chave) ?? 0;
+      const xp = Math.round(m * REGRAS.avulsaXpPorMin + reps * REGRAS.avulsaXpPorRep);
       somaAttr(info.atributo, xp);
-      avulsas.push({ chave, ...info, minutos: m, manual: manualSet.has(chave), xp });
+      avulsas.push({ chave, ...info, minutos: m, manual: manualSet.has(chave), xp, reps });
     }
     const avulsasMin = avulsas.reduce((s, a) => s + a.minutos, 0);
+    const avulsasReps = avulsas.reduce((s, a) => s + a.reps, 0);
 
     // missões bônus (v1.1): fora do status do dia; XP próprio
     const bonus: BonusDoDia[] = [];
@@ -531,9 +545,9 @@ export function derivar(todos: Evento[], agora: Epoch): Estado {
     avulsasTotalMin += avulsasMin;
 
     const dd: DiaDerivado = {
-      dia: d, n: nDoDia(d), semana: semanaDoDia(d), fechado, status, missoes, falhas, avulsas, avulsasMin, penalidade, passe,
+      dia: d, n: nDoDia(d), semana: semanaDoDia(d), fechado, status, missoes, falhas, avulsas, avulsasMin, avulsasReps, penalidade, passe,
       variante: varianteDoDia(d), treinos: treinosDia,
-      trechos: trechosPorDia.get(d) ?? [], manuais: manuais.get(d) ?? [], checkins: checkins.get(d) ?? [], bancos: bancos.get(d) ?? [],
+      trechos: trechosPorDia.get(d) ?? [], manuais: manuais.get(d) ?? [], repeticoes: repeticoes.get(d) ?? [], checkins: checkins.get(d) ?? [], bancos: bancos.get(d) ?? [],
       cumpridas, programadas, xpMissoes, xpAvulsas, xpBonus, xpPenalidade: xpPen, xpPasses, xp: xpDia, xpAcumulado: xpAcum,
       bonusPossivel: bonusDiario(seqAntes + 1), sequenciaAntes: seqAntes, minutosPorMissao, atributosGanho: ganho,
       nivelCalistenia: nivelCal, sensacao, bonus, xpExtras,

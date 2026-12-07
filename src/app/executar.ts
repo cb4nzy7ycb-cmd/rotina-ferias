@@ -4,7 +4,7 @@ import { estadoAtual } from '../dados/store';
 import { ErroDeRegra } from '../dados/comandos';
 import type { Evento } from '../dados/tipos';
 
-const DESFAZIVEIS = new Set<Evento['tipo']>(['checkin', 'tempo_manual', 'banco_usado', 'passe_usado', 'treino_registrado']);
+const DESFAZIVEIS = new Set<Evento['tipo']>(['checkin', 'tempo_manual', 'repeticoes_registradas', 'banco_usado', 'passe_usado', 'treino_registrado']);
 
 export async function executar(fn: () => Promise<Evento[] | unknown>, texto?: string | ((evs: Evento[]) => string)): Promise<boolean> {
   const antes = estadoAtual().xpTotal;

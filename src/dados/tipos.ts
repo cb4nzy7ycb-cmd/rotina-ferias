@@ -82,6 +82,8 @@ export type CronometroParado = EventoBase<'cronometro_parado', {
 }>;
 
 export type TempoManual = EventoBase<'tempo_manual', { alvo: Alvo; minutos: number; nota?: string }>;
+/** v1.2: avulsa de Força registrada em repetições (ex.: 120 de antebraço), sem tempo. */
+export type RepeticoesRegistradas = EventoBase<'repeticoes_registradas', { alvo: Alvo; reps: number }>;
 
 export type CheckIn = EventoBase<'checkin', {
   missao: 'despertar' | 'recolher' | MissaoId;
@@ -115,7 +117,8 @@ export type Evento =
   | CronometroIniciado | CronometroParado | TempoManual | CheckIn
   | BancoUsado | PasseUsado | RecessoDefinido | RecessoEncerrado
   | TreinoRegistrado | SessaoCorrigida | Desfeito
-  | BonusConcluido | PontosDistribuidos | TituloEquipado;
+  | BonusConcluido | PontosDistribuidos | TituloEquipado
+  | RepeticoesRegistradas;
 
 export type TipoEvento = Evento['tipo'];
 
@@ -160,6 +163,8 @@ export interface ResumoDia {
   bancoUsado: Record<string, number>;
   checkins: Partial<Record<'despertar' | 'recolher', { hora: Hora; pct: number } | null>>;
   avulsasMin: number;
+  /** v1.2: repetições das avulsas de Força. */
+  avulsasReps?: number;
   xp: number;                 // XP ganho no dia, já com penalidades
   penalidade: { missao: MissaoId; minutos: number; cumprida: boolean } | null;
   /** v1.1 */

@@ -11,7 +11,7 @@ import { executar } from '../app/executar';
 import { iniciarCronometro, pararCronometro, concluirBonus, desfazer } from '../dados/comandos';
 import { Fechamento } from './Fechamento';
 import { ATRIBUTOS } from '../ui/icons';
-import { propsTaskRow, fmtXp } from '../app/util';
+import { propsTaskRow, fmtXp, fmtReps } from '../app/util';
 import { dataCurta, dataNumerica, difDias, fmtMin, nomeDiaSemana, numDia, segundaDaSemana, somaDias } from '../regras/tempo';
 import { MISSAO_PENALIDADE, CATEGORIAS } from '../regras/constantes';
 import type { Alvo } from '../dados/tipos';
@@ -106,7 +106,7 @@ function Avulsas({ e, d, leitura }: { e: Estado; d: DiaDerivado; leitura: boolea
   return (
     <section aria-labelledby="h-avulsas" class="g-stack">
       <div class="a-secao">
-        <h2 id="h-avulsas" class="t-label g-muted">Avulsas{d.avulsasMin ? ` · ${fmtMin(d.avulsasMin)}` : ''}</h2>
+        <h2 id="h-avulsas" class="t-label g-muted">Avulsas{d.avulsasMin ? ` · ${fmtMin(d.avulsasMin)}` : ''}{d.avulsasReps ? ` · ${fmtReps(d.avulsasReps)}` : ''}</h2>
         {!leitura && <Button variant="ghost" size="sm" onClick={() => abrir({ tipo: 'avulsa' })}><Plus size={16} aria-hidden="true" />Registrar</Button>}
       </div>
       {d.avulsas.length === 0 && <p class="t-sm g-muted" style={{ margin: 0 }}>{leitura ? 'Nenhuma atividade avulsa neste dia.' : 'Faculdade, PIBIC, Legal Tech: fora das metas, com XP próprio.'}</p>}
@@ -118,9 +118,15 @@ function Avulsas({ e, d, leitura }: { e: Estado; d: DiaDerivado; leitura: boolea
             <span class="a-avulsa__icone" aria-hidden="true"><Briefcase size={20} /></span>
             <div style={{ minWidth: 0 }}>
               <div class="a-avulsa__titulo">{a.titulo}</div>
-              <div class="a-avulsa__meta">{CATEGORIAS[a.categoria]} · {fmtMin(a.minutos)}{a.manual ? ' · manual' : ''} · {fmtXp(a.xp)}</div>
+              <div class="a-avulsa__meta">{[CATEGORIAS[a.categoria], a.minutos > 0 || !a.reps ? fmtMin(a.minutos) + (a.manual ? ' · manual' : '') : null, a.reps ? fmtReps(a.reps) : null, fmtXp(a.xp)].filter(Boolean).join(' · ')}</div>
             </div>
-            {!leitura && (
+            {!leitura && a.atributo === 'forca' && !ativa && (
+              <Button variant="secondary" iconOnly label={`Lançar mais repetições de ${a.titulo}`}
+                onClick={() => abrir({ tipo: 'avulsa', inicial: alvo.avulsa })}>
+                <Plus size={20} aria-hidden="true" />
+              </Button>
+            )}
+            {!leitura && (a.atributo !== 'forca' || ativa) && (
               <Button variant={ativa ? 'primary' : 'secondary'} iconOnly label={ativa ? `Pausar ${a.titulo}` : `Continuar ${a.titulo}`}
                 aria-pressed={ativa} onClick={() => alternar(e, alvo, a.chave, a.titulo)}>
                 {ativa ? <Pause size={20} aria-hidden="true" /> : <Play size={20} aria-hidden="true" />}
