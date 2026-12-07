@@ -113,9 +113,11 @@ function Avulsas({ e, d, leitura }: { e: Estado; d: DiaDerivado; leitura: boolea
       {d.avulsas.map((a) => {
         const ativa = e.cronometro?.chave === a.chave && !leitura;
         const alvo: Alvo = { avulsa: { titulo: a.titulo, categoria: a.categoria, atributo: a.atributo } };
+        // v1.3: avulsa com tempo ou repetições lançados, e sem cronômetro rodando, conta como feita e fica verde como as bônus
+        const feita = !ativa && (a.minutos > 0 || (a.reps ?? 0) > 0);
         return (
-          <div class="a-avulsa" data-ativa={ativa ? 'true' : 'false'} key={a.chave}>
-            <span class="a-avulsa__icone" aria-hidden="true"><Briefcase size={20} /></span>
+          <div class="a-avulsa" data-ativa={ativa ? 'true' : 'false'} data-feita={feita ? 'true' : 'false'} key={a.chave}>
+            <span class="a-avulsa__icone" aria-hidden="true">{feita ? <Check size={20} /> : <Briefcase size={20} />}</span>
             <div style={{ minWidth: 0 }}>
               <div class="a-avulsa__titulo">{a.titulo}</div>
               <div class="a-avulsa__meta">{[CATEGORIAS[a.categoria], a.minutos > 0 || !a.reps ? fmtMin(a.minutos) + (a.manual ? ' · manual' : '') : null, a.reps ? fmtReps(a.reps) : null, fmtXp(a.xp)].filter(Boolean).join(' · ')}</div>

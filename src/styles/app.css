@@ -28,6 +28,8 @@
 }
 .a-avulsa[data-ativa="true"] { background: var(--c-accent-muted); border-color: var(--c-accent-strong); }
 .a-avulsa__icone { color: var(--c-text-muted); display: grid; place-items: center; }
+.a-avulsa[data-feita="true"] { border-color: var(--c-success, var(--c-accent-strong)); }
+.a-avulsa[data-feita="true"] .a-avulsa__icone { color: var(--c-success, var(--c-accent-strong)); }
 .a-avulsa__titulo { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .a-avulsa__meta { font-size: var(--t-xs-size); line-height: var(--t-xs-line); color: var(--c-text-muted); font-variant-numeric: tabular-nums; }
 
