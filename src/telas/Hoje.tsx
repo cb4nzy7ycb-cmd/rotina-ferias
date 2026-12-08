@@ -207,7 +207,6 @@ export function Hoje({ dia: param }: { dia?: string }) {
 
       <section aria-labelledby="h-missoes" class="g-stack">
         <h2 id="h-missoes" class="g-sr">Missões do dia</h2>
-        {d.penalidade && <Penalidade e={e} d={d} leitura={leitura} />}
         {ordenadas.map((m) => (
           <TaskRow key={m.id} {...propsTaskRow(e, m, dia, leitura)}
             onOpen={() => abrir({ tipo: 'opcoes', missao: m.id, dia })}
@@ -217,6 +216,7 @@ export function Hoje({ dia: param }: { dia?: string }) {
               return alternar(e, { missao: m.id }, m.id, m.def.titulo, extra);
             }} />
         ))}
+        {d.penalidade && <Penalidade e={e} d={d} leitura={leitura} />}
         {ordenadas.length === 0 && <div class="g-empty"><p style={{ margin: 0 }}>Nenhuma missão programada para este dia.</p></div>}
       </section>
 

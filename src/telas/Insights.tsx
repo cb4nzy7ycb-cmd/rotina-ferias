@@ -61,9 +61,12 @@ export function Insights() {
                 const def = e.defAtual(k) ?? ativas.find((m) => m.missao === k);
                 return (
                   <li key={k}>
-                    <Icon size={18} />
-                    <span>{def?.titulo ?? k}</span>
-                    <span class="g-num t-sm">{fmtMin(e.totaisMin[k] ?? 0)}<span class="g-muted"> · {fmtMin(estaSemana[k] ?? 0)} na semana</span></span>
+                    <span class="a-totais__icone" aria-hidden="true"><Icon size={18} /></span>
+                    <span class="a-totais__nome">{def?.titulo ?? k}</span>
+                    <span class="a-totais__valor g-num">
+                      <span class="a-totais__total">{fmtMin(e.totaisMin[k] ?? 0)}</span>
+                      <span class="a-totais__semana">{fmtMin(estaSemana[k] ?? 0)} na semana</span>
+                    </span>
                     <ProgressBar thin value={(e.totaisMin[k] ?? 0) / maior} label={`${def?.titulo ?? k}: ${fmtMin(e.totaisMin[k] ?? 0)}`} />
                   </li>
                 );

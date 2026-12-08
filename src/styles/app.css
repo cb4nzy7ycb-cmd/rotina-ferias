@@ -51,6 +51,12 @@
 .a-hist li:last-child { border-bottom: 0; }
 .a-hist small { display: block; color: var(--c-text-muted); font-size: var(--t-xs-size); line-height: var(--t-xs-line); }
 .a-hist [data-desfeito="true"] { text-decoration: line-through; color: var(--c-text-disabled); }
+/* v1.5: lista dentro de cartão (Banco de horas no Perfil) com respiro nas bordas */
+.g-card.a-hist { padding: var(--s-1) var(--s-4); }
+.g-card.a-hist li { padding: var(--s-3) 0; gap: var(--s-3); }
+.g-card.a-hist li > span:first-child { font-size: var(--t-sm-size); font-weight: 600; min-width: 0; }
+.g-card.a-hist li > span:first-child small { font-weight: 400; margin-top: 2px; }
+.g-card.a-hist li > .g-num { font-size: var(--t-sm-size); font-weight: 700; }
 
 .a-exercicios { list-style: none; margin: 0; padding: 0; text-align: left; }
 .a-exercicios li { display: grid; grid-template-columns: 1fr auto; gap: var(--s-2); padding: var(--s-2) 0; border-bottom: 1px dashed var(--c-border); }
@@ -65,8 +71,20 @@
 .a-grid-attr button[aria-checked="true"] { background: var(--c-accent); border-color: var(--c-accent-strong); color: var(--c-on-accent); }
 .a-grid-attr button:focus-visible { outline: 2px solid var(--c-accent-strong); outline-offset: 2px; }
 
-.a-totais { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s-3); }
-.a-totais li { display: grid; grid-template-columns: var(--s-6) 1fr auto; gap: var(--s-2) var(--s-3); align-items: center; }
+.a-totais { list-style: none; margin: 0; padding: var(--s-1) var(--s-4); display: flex; flex-direction: column; }
+.a-totais li {
+  display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; column-gap: var(--s-3); row-gap: var(--s-2);
+  align-items: center; padding: var(--s-3) 0;
+}
+.a-totais li + li { border-top: 1px solid var(--c-border); }
+.a-totais__icone {
+  width: 36px; height: 36px; border-radius: var(--r-sm, 8px); background: var(--c-surface-2);
+  display: flex; align-items: center; justify-content: center; color: var(--c-text-muted);
+}
+.a-totais__nome { font-size: var(--t-sm-size); font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.a-totais__valor { display: flex; flex-direction: column; align-items: flex-end; text-align: right; white-space: nowrap; }
+.a-totais__total { font-size: var(--t-sm-size); font-weight: 700; }
+.a-totais__semana { font-size: var(--t-xs-size); color: var(--c-text-muted); }
 .a-totais li > .g-bar { grid-column: 2 / 4; }
 
 .a-regras { margin: 0; padding-left: var(--s-5); display: flex; flex-direction: column; gap: var(--s-2); color: var(--c-text); font-size: var(--t-sm-size); }

@@ -25,8 +25,16 @@ export const BONUS: BonusDef[] = [
   { id: 'mobilidade', titulo: '15 min de alongamento ou mobilidade', tipo: 'feito', xp: BONUS_XP, atributo: 'vigor' },
 ];
 
+/**
+ * v1.5: os abdominais viraram missão diária (Treino de abdômen) e saem do rodízio a partir do dia 3
+ * (09/12). Os dias 1 e 2 mantêm o rodízio antigo, para não mudar o que já foi cumprido.
+ */
+export const BONUS_V15_DESDE_DIA = 3;
+export const BONUS_V15: BonusDef[] = BONUS.filter((b) => b.id !== 'abdominais100');
+
 /** As três bônus do dia n do programa (1, 2, 3...), em rodízio fixo, sem repetir no mesmo dia. */
 export function bonusDoDia(n: number): BonusDef[] {
+  const lista = n >= BONUS_V15_DESDE_DIA ? BONUS_V15 : BONUS;
   const k = Math.max(0, n - 1) * BONUS_POR_DIA;
-  return Array.from({ length: BONUS_POR_DIA }, (_, i) => BONUS[(k + i) % BONUS.length]);
+  return Array.from({ length: BONUS_POR_DIA }, (_, i) => lista[(k + i) % lista.length]);
 }

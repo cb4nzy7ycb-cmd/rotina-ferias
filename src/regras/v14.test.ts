@@ -43,10 +43,10 @@ describe('cardio leve e forte (v1.4)', () => {
     expect(c.cumprida).toBe(true);
   });
 
-  it('V14-U3 ordem: no sábado o Cardio forte fica onde o cardio ficava (depois do treino)', () => {
+  it('V14-U3 ordem: no sábado o Cardio forte fica onde o cardio ficava (depois dos treinos; v1.5: depois do abdômen)', () => {
     const e = derivar(base, t('2026-12-12 10:00'));
     const ids = e.dias.get('2026-12-12')!.missoes.map((m) => m.id);
-    expect(ids.indexOf('cardio_forte')).toBe(ids.indexOf('forca') + 1);
+    expect(ids.indexOf('cardio_forte')).toBe(ids.indexOf('abdomen') + 1);
   });
 
   it('V14-U4 Cardio forte cumprido com 30 min e falhado leva à penalidade de cardio', () => {

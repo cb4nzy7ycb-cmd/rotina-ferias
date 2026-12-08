@@ -4,7 +4,7 @@ import type {
   Alvo, Atributo, CategoriaAvulsa, DiaLogico, Epoch, Evento, Hora, MissaoDefinida, MissaoId, ProgramaCriado,
   ResumoDia, TreinoRegistrado, VarianteTreino, CheckIn, TempoManual, RepeticoesRegistradas, BancoUsado,
 } from '../dados/tipos';
-import { SEED_PROGRAMA } from '../dados/seed';
+import { SEED_PROGRAMA, TITULO_MATINAIS, normalizarTitulo } from '../dados/seed';
 import { MISSAO_PENALIDADE, MISSOES_DE_ESTUDO, MISSOES_DO_CORPO, REGRAS, type Rank } from './constantes';
 import { dataCivil, diaSemana, difDias, horaLocal, horaParaMin, inicioDoDia, minParaHora, minutoNoDia, somaDias } from './tempo';
 import { CALISTENIA, nivelCalistenia, type Sensacao } from './treinoCasa';
@@ -139,6 +139,10 @@ export function rankDe(xp: number): { rank: Rank; proximo: { rank: Rank; faltam:
   return { rank: atual, proximo };
 }
 
+/** Ordem das missões do dia (v1.5). A penalidade fica por último, na tela. */
+export const ORDEM_MISSOES: MissaoId[] = ['despertar', 'recolher', 'matinais', 'forca', 'abdomen', 'cardio', 'cardio_forte', 'direito', 'ingles', 'leitura'];
+const posicaoMissao = (id: MissaoId) => { const i = ORDEM_MISSOES.indexOf(id); return i === -1 ? ORDEM_MISSOES.length : i; };
+
 export function bonusDiario(sequenciaIncluindoODia: number) {
   const b = REGRAS.missaoDiaria;
   return Math.min(b.teto, b.base + b.porDiaDeSequencia * sequenciaIncluindoODia);
@@ -254,13 +258,14 @@ export function derivar(todos: Evento[], agora: Epoch): Estado {
       arqs.get(e.p.missao)!.push(e);
     }
   }
-  // v1.4: o Cardio forte aparece logo depois do Cardio leve, não no fim da lista
-  const iForte = ordemMissoes.indexOf('cardio_forte');
-  const iCardio = ordemMissoes.indexOf('cardio');
-  if (iForte > -1 && iCardio > -1 && iForte !== iCardio + 1) {
-    ordemMissoes.splice(iForte, 1);
-    ordemMissoes.splice(ordemMissoes.indexOf('cardio') + 1, 0, 'cardio_forte');
-  }
+  // v1.5: ordem fixa pedida pelo Luca; missões criadas por ele vêm depois, na ordem de criação
+  // uma "Exercícios matinais" criada à mão (id ULID) toma o lugar da 'matinais'
+  const posicao = (id: MissaoId) => {
+    const lista = defs.get(id);
+    const titulo = lista?.length ? lista[lista.length - 1].p.titulo : '';
+    return normalizarTitulo(titulo) === normalizarTitulo(TITULO_MATINAIS) ? posicaoMissao('matinais') : posicaoMissao(id);
+  };
+  ordemMissoes.sort((a, b) => posicao(a) - posicao(b));
   const defVigente = (id: MissaoId, dia: DiaLogico): DefMissao | null => {
     let def: Extract<Evento, { tipo: 'missao_definida' }> | null = null;
     for (const d of defs.get(id) ?? []) if (d.p.vigenteDe <= dia) def = d;
@@ -463,7 +468,7 @@ export function derivar(todos: Evento[], agora: Epoch): Estado {
     // penalidade herdada do dia anterior
     let penalidade: PenalidadeDoDia | null = null;
     if (anterior && anterior.status === 'falhou') {
-      const corpo = anterior.falhas.some((f) => MISSOES_DO_CORPO.has(f));
+      const corpo = anterior.falhas.some((f) => MISSOES_DO_CORPO.has(f) || posicao(f) === posicaoMissao('matinais'));
       const estudo = MISSOES_DE_ESTUDO.find((m) => anterior!.falhas.includes(m)) ?? anterior.falhas[0];
       const tipo = corpo ? 'cardio' : 'estudo';
       const feito = mins.get(MISSAO_PENALIDADE) ?? 0;

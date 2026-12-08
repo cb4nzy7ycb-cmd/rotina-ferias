@@ -43,10 +43,34 @@ export const MIGRACOES_V14: MissaoDefinida['p'][] = [
 ];
 const idV14 = (i: number) => `01M9A8YC600000000000V14C${String(i).padStart(2, '0')}`;
 
+/**
+ * v1.5 (08/12/2026): Treino de abdômen vira missão diária, de segunda a sábado, a partir de terça, 08/12.
+ * Ids ordenam depois dos da v1.4.
+ */
+/** Título sem acento e em minúsculas, para achar uma missão criada à mão com o mesmo nome. */
+export const normalizarTitulo = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+
+export const V15_DESDE: DiaLogico = '2026-12-08';
+export const MISSAO_ABDOMEN = 'abdomen';
+export const MISSAO_MATINAIS = 'matinais';
+export const TITULO_MATINAIS = 'Exercícios matinais';
+export const MIGRACOES_V15: MissaoDefinida['p'][] = [
+  { missao: MISSAO_MATINAIS, titulo: TITULO_MATINAIS, modo: 'cronometro', metaMin: 15,
+    dias: TODOS, esforco: 'leve', atributo: 'vigor', vigenteDe: V15_DESDE },
+  { missao: MISSAO_ABDOMEN, titulo: 'Treino de abdômen', modo: 'cronometro', metaMin: 10,
+    dias: SEG_A_SAB, esforco: 'medio', atributo: 'forca', vigenteDe: V15_DESDE },
+];
+const idV15 = (i: number) => `01M9A8YC600000000000V15A${String(i).padStart(2, '0')}`;
+
 export function eventosMigracao(): Evento[] {
-  return MIGRACOES_V14.map((p, i) => ({
-    id: idV14(i + 1), tipo: 'missao_definida', em: 0, dia: V14_DESDE, v: 1, origem: 'seed', p,
-  }));
+  return [
+    ...MIGRACOES_V14.map((p, i): Evento => ({
+      id: idV14(i + 1), tipo: 'missao_definida', em: 0, dia: V14_DESDE, v: 1, origem: 'seed', p,
+    })),
+    ...MIGRACOES_V15.map((p, i): Evento => ({
+      id: idV15(i + 1), tipo: 'missao_definida', em: 0, dia: V15_DESDE, v: 1, origem: 'seed', p,
+    })),
+  ];
 }
 
 /** ULID fixo de 26 caracteres, que ordena antes de qualquer evento real. */

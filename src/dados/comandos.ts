@@ -5,7 +5,7 @@ import { TIPOS_DE_CONFIG } from './tipos';
 import { db, gravarKv } from './db';
 import { agora } from './relogio';
 import { adicionarEventos, estadoAtual, todosEventos } from './store';
-import { eventosMigracao, eventosSeed } from './seed';
+import { MISSAO_MATINAIS, TITULO_MATINAIS, eventosMigracao, eventosSeed, normalizarTitulo } from './seed';
 import { ulid } from '../regras/ulid';
 import { somaDias } from '../regras/tempo';
 import { chaveAlvo, janelaCabeNoDia, viradaPermitida } from '../regras/derivar';
@@ -71,7 +71,12 @@ export async function garantirSeed() {
 export async function garantirMigracoes() {
   const migr = eventosMigracao();
   const existentes = new Set((await db.eventos.bulkGet(migr.map((e) => e.id))).filter(Boolean).map((e) => e!.id));
-  const faltam = migr.filter((e) => !existentes.has(e.id));
+  // v1.5: se o Luca já criou à mão uma missão "Exercícios matinais", ela fica; a da migração não entra
+  const defs = await db.eventos.where('tipo').equals('missao_definida').toArray();
+  const jaTemMatinais = defs.some((e) => e.tipo === 'missao_definida' && e.p.missao !== MISSAO_MATINAIS
+    && normalizarTitulo(e.p.titulo) === normalizarTitulo(TITULO_MATINAIS));
+  const faltam = migr.filter((e) => !existentes.has(e.id)
+    && !(jaTemMatinais && e.tipo === 'missao_definida' && e.p.missao === MISSAO_MATINAIS));
   if (!faltam.length) return false;
   await db.transaction('rw', db.eventos, db.sync, async () => {
     await db.eventos.bulkPut(faltam);
