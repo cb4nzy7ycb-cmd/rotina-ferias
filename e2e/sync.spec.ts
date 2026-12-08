@@ -28,7 +28,8 @@ test.describe('Sync com o GitHub', () => {
     await fecharPainel(page);
     await configurar(page);
     await expect.poll(() => [...gh.arquivos.keys()].sort()).toEqual(['README.md', 'config/eventos.json', 'resumo.json']);
-    expect(gh.json('config/eventos.json').eventos).toHaveLength(8);
+    // seed (8) + migração da v1.4 (Cardio leve e Cardio forte)
+    expect(gh.json('config/eventos.json').eventos).toHaveLength(10);
 
     await page.getByRole('button', { name: 'Voltar' }).click();
     await page.getByRole('button', { name: 'Acordei: check-in de Despertar' }).click();

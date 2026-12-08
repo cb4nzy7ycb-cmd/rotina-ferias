@@ -5,7 +5,7 @@ import { TIPOS_DE_CONFIG } from './tipos';
 import { db, gravarKv } from './db';
 import { agora } from './relogio';
 import { adicionarEventos, estadoAtual, todosEventos } from './store';
-import { eventosSeed } from './seed';
+import { eventosMigracao, eventosSeed } from './seed';
 import { ulid } from '../regras/ulid';
 import { somaDias } from '../regras/tempo';
 import { chaveAlvo, janelaCabeNoDia, viradaPermitida } from '../regras/derivar';
@@ -63,6 +63,19 @@ export async function garantirSeed() {
   await db.transaction('rw', db.eventos, db.sync, async () => {
     await db.eventos.bulkPut(seed);
     await marcarSujos(seed);
+  });
+  return true;
+}
+
+/** Grava as migrações de programa que faltam (ids fixos, idempotente). */
+export async function garantirMigracoes() {
+  const migr = eventosMigracao();
+  const existentes = new Set((await db.eventos.bulkGet(migr.map((e) => e.id))).filter(Boolean).map((e) => e!.id));
+  const faltam = migr.filter((e) => !existentes.has(e.id));
+  if (!faltam.length) return false;
+  await db.transaction('rw', db.eventos, db.sync, async () => {
+    await db.eventos.bulkPut(faltam);
+    await marcarSujos(faltam);
   });
   return true;
 }

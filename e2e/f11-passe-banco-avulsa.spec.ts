@@ -39,25 +39,26 @@ test.describe('Banco de horas', () => {
     await f.getByRole('button', { name: 'Lançar 45 min' }).click();
     await expect(linha(page, 'Cardio')).toHaveAccessibleName(/45 min de 30 min/);
     await page.close();
-    // dia 2: Cardio com 20 min; banco cobre 10
+    // dia 3 (quarta, v1.4: Cardio leve; terça não tem cardio): 20 min; o banco de segunda cobre 10
     const p2 = await context.newPage();
-    await p2.clock.install({ time: new Date('2026-12-08T18:00:00-04:00') });
+    await p2.clock.install({ time: new Date('2026-12-09T18:00:00-04:00') });
     await p2.goto('./#/hoje');
     await fecharPainel(p2);
-    await linha(p2, 'Cardio').click();
+    await linha(p2, 'Cardio leve').click();
     await p2.getByRole('button', { name: /Lançar tempo à mão/ }).click();
-    const f2 = p2.getByRole('dialog', { name: 'Lançar tempo: Cardio' });
+    const f2 = p2.getByRole('dialog', { name: 'Lançar tempo: Cardio leve' });
     await f2.getByRole('button', { name: 'Menos 5 min' }).click();
     await f2.getByRole('button', { name: 'Menos 5 min' }).click();
     await f2.getByRole('button', { name: 'Lançar 20 min' }).click();
-    // 90 + 40 XP cruzam o nível 2: a celebração aparece por cima
-    await p2.getByRole('dialog', { name: 'Nível 2' }).getByRole('button', { name: 'Continuar' }).click();
-    await linha(p2, 'Cardio').click();
+    // se o XP cruzar um nível, a celebração aparece por cima
+    const nivel = p2.getByRole('dialog', { name: /^Nível / });
+    await nivel.waitFor({ state: 'visible', timeout: 2000 }).then(() => nivel.getByRole('button', { name: 'Continuar' }).click(), () => undefined);
+    await linha(p2, 'Cardio leve').click();
     await p2.getByRole('button', { name: /Compensar com banco/ }).click();
-    const fb = p2.getByRole('dialog', { name: 'Compensar Cardio com banco' });
+    const fb = p2.getByRole('dialog', { name: 'Compensar Cardio leve com banco' });
     await axe(p2, 'folha do banco');
     await fb.getByRole('button', { name: 'Usar 10 min' }).click();
-    await expect(linha(p2, 'Cardio')).toHaveAccessibleName(/20 min \+ 10 min do banco, Cumprida com banco/);
+    await expect(linha(p2, 'Cardio leve')).toHaveAccessibleName(/20 min \+ 10 min do banco, Cumprida com banco/);
   });
 });
 

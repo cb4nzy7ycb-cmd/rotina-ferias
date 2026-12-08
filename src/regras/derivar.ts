@@ -254,6 +254,13 @@ export function derivar(todos: Evento[], agora: Epoch): Estado {
       arqs.get(e.p.missao)!.push(e);
     }
   }
+  // v1.4: o Cardio forte aparece logo depois do Cardio leve, não no fim da lista
+  const iForte = ordemMissoes.indexOf('cardio_forte');
+  const iCardio = ordemMissoes.indexOf('cardio');
+  if (iForte > -1 && iCardio > -1 && iForte !== iCardio + 1) {
+    ordemMissoes.splice(iForte, 1);
+    ordemMissoes.splice(ordemMissoes.indexOf('cardio') + 1, 0, 'cardio_forte');
+  }
   const defVigente = (id: MissaoId, dia: DiaLogico): DefMissao | null => {
     let def: Extract<Evento, { tipo: 'missao_definida' }> | null = null;
     for (const d of defs.get(id) ?? []) if (d.p.vigenteDe <= dia) def = d;

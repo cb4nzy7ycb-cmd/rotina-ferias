@@ -125,9 +125,13 @@ export function PainelHost() {
   const e = useEstado();
   const [fila, setFila] = useState<Fila | null>(null);
   const verificando = useRef(false);
+  // BUG-v14-1: se o estado muda (ex.: a virada) durante uma verificação, ela é refeita ao terminar
+  const pendente = useRef(false);
+  const [rodada, setRodada] = useState(0);
 
   useEffect(() => {
-    if (fila || verificando.current) return;
+    if (fila) return;
+    if (verificando.current) { pendente.current = true; return; }
     verificando.current = true;
     (async () => {
       const teto = await lerKv<string | null>('aviso.teto', null);
@@ -159,8 +163,11 @@ export function PainelHost() {
         const novos = ganhos.filter((id) => !vistos.includes(id));
         if (novos.length) return setFila({ tipo: 'titulos', ids: novos });
       }
-    })().finally(() => { verificando.current = false; });
-  }, [e.hoje, e.nivel, e.rank, e.eventosVivos, fila]);
+    })().finally(() => {
+      verificando.current = false;
+      if (pendente.current) { pendente.current = false; setRodada((r) => r + 1); }
+    });
+  }, [e.hoje, e.nivel, e.rank, e.eventosVivos, fila, rodada]);
 
   if (!fila) return null;
   if (fila.tipo === 'teto') return <PainelTeto e={e} inicioId={fila.inicioId} onFim={async () => { await gravarKv('aviso.teto', null); setFila(null); }} />;

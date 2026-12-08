@@ -50,7 +50,7 @@ export const REGRAS = {
 export type Rank = (typeof REGRAS.ranks)[number]['rank'];
 
 /** Missões que, se falharem, levam a penalidade para o cardio. As outras levam a um bloco de estudo. */
-export const MISSOES_DO_CORPO = new Set(['forca', 'cardio', 'despertar', 'recolher']);
+export const MISSOES_DO_CORPO = new Set(['forca', 'cardio', 'cardio_forte', 'despertar', 'recolher']);
 /** Ordem de preferência da penalidade de estudo (a primeira que falhou). */
 export const MISSOES_DE_ESTUDO = ['direito', 'ingles', 'leitura'];
 /** Id virtual do alvo da Missão de Penalidade no cronômetro. */

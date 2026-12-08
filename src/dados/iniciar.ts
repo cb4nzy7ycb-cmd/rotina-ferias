@@ -2,7 +2,7 @@
 import { db, gravarKv, lerKv } from './db';
 import { MODO, agora } from './relogio';
 import { gerarDemo } from './demo';
-import { fecharNoTeto, garantirSeed } from './comandos';
+import { fecharNoTeto, garantirMigracoes, garantirSeed } from './comandos';
 import { carregarEventos, estadoAtual, recalcular } from './store';
 
 export async function iniciarDados() {
@@ -20,6 +20,7 @@ export async function iniciarDados() {
     else { await gravarKv('ui.nivelVisto', e.nivel - 1); await gravarKv('ui.rankVisto', 'E'); }
   } else {
     await garantirSeed();
+    await garantirMigracoes();
     await carregarEventos();
     if (navigator.storage?.persist && !(await lerKv('persistencia', false))) {
       try { await gravarKv('persistencia', await navigator.storage.persist()); } catch { /* Safari antigo */ }

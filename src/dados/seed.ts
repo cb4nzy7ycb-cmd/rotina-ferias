@@ -27,6 +27,28 @@ export const SEED_MISSOES: MissaoDefinida['p'][] = [
     dias: TODOS, esforco: 'medio', atributo: 'sabedoria', vigenteDe: INICIO },
 ];
 
+/**
+ * v1.4 (08/12/2026): o cardio vira duas missões. Cardio leve (seg, qua, sex), na missão 'cardio' de sempre,
+ * e Cardio forte (sáb), missão nova 'cardio_forte'. Vale a partir de terça, 08/12; segunda, 07/12, fica como foi.
+ * Ids fixos com o tempo de 08/12/2026 07:30 UTC: ordenam depois do seed e de edições anteriores, e não
+ * duplicam ao restaurar do GitHub. Origem 'seed', para um aparelho novo ainda restaurar antes de enviar.
+ */
+export const V14_DESDE: DiaLogico = '2026-12-08';
+export const MISSAO_CARDIO_FORTE = 'cardio_forte';
+export const MIGRACOES_V14: MissaoDefinida['p'][] = [
+  { missao: 'cardio', titulo: 'Cardio leve', modo: 'cronometro', metaMin: 30,
+    dias: [1, 3, 5], esforco: 'medio', atributo: 'vigor', vigenteDe: V14_DESDE },
+  { missao: MISSAO_CARDIO_FORTE, titulo: 'Cardio forte', modo: 'cronometro', metaMin: 30,
+    dias: [6], esforco: 'pesado', atributo: 'vigor', vigenteDe: V14_DESDE },
+];
+const idV14 = (i: number) => `01M9A8YC600000000000V14C${String(i).padStart(2, '0')}`;
+
+export function eventosMigracao(): Evento[] {
+  return MIGRACOES_V14.map((p, i) => ({
+    id: idV14(i + 1), tipo: 'missao_definida', em: 0, dia: V14_DESDE, v: 1, origem: 'seed', p,
+  }));
+}
+
 /** ULID fixo de 26 caracteres, que ordena antes de qualquer evento real. */
 const idSeed = (i: number) => `00000000000000SEED000000${String(i).padStart(2, '0')}`;
 
