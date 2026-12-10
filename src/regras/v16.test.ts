@@ -38,10 +38,10 @@ describe('v1.6: abdômen de 15 min no esforço máximo, sem Exercícios matinais
     expect(maximo).toBe('pesado');
   });
 
-  it('V16-U3 Exercícios matinais some de 10/12 em diante e continua no histórico de 08/12 e 09/12', () => {
+  it('V16-U3 Exercícios matinais some de 09/12 em diante (v1.6.1) e continua no histórico de 08/12', () => {
     const e = derivar(base, t('2026-12-20 10:00'));
-    for (const d of ['2026-12-08', '2026-12-09']) expect(ids(e, d)).toContain('matinais');
-    for (const d of ['2026-12-10', '2026-12-12', '2026-12-13', '2026-12-20']) expect(ids(e, d)).not.toContain('matinais');
+    expect(ids(e, '2026-12-08')).toContain('matinais');
+    for (const d of ['2026-12-09', '2026-12-10', '2026-12-12', '2026-12-13', '2026-12-20']) expect(ids(e, d)).not.toContain('matinais');
   });
 
   it('V16-U4 ordem nova de quinta, sexta, sábado e domingo', () => {
@@ -66,16 +66,25 @@ describe('v1.6: abdômen de 15 min no esforço máximo, sem Exercícios matinais
     expect(e.dias.get('2026-12-11')!.penalidade?.tipo).toBe('cardio');
   });
 
-  it('V16-U7 dia 09/12 fica como foi: matinais em falta ainda conta lá', () => {
-    const e = derivar(base, t('2026-12-10 10:00'));
-    expect(e.dias.get('2026-12-09')!.falhas).toContain('matinais');
+  it('V16-U7 v1.6.1: matinais não feita em 09/12 não é falha; dia só com força e abdômen não leva penalidade de cardio por ela', () => {
+    const evs = [...base,
+      ev('tempo_manual', t('2026-12-09 07:00'), { alvo: { missao: 'forca' }, minutos: 60 }),
+      ev('tempo_manual', t('2026-12-09 08:30'), { alvo: { missao: 'abdomen' }, minutos: 10 }),
+      ev('tempo_manual', t('2026-12-09 09:00'), { alvo: { missao: 'cardio' }, minutos: 30 }),
+    ];
+    const e = derivar(evs, t('2026-12-10 10:00'));
+    const f = e.dias.get('2026-12-09')!.falhas;
+    expect(f).not.toContain('matinais');
+    expect(f.some((x) => ['forca', 'abdomen', 'cardio', 'matinais'].includes(x))).toBe(false);
+    // 08/12 continua como foi: lá a matinais existia
+    expect(e.dias.get('2026-12-08')!.missoes.map((m) => m.id)).toContain('matinais');
   });
 
   it('V16-U8 ids da v1.6 ordenam depois da v1.5, são fixos e não duplicam', () => {
     const m = eventosMigracao();
     const v15 = m.filter((x) => x.id.includes('V15'));
     const v16 = m.filter((x) => x.id.includes('V16'));
-    expect(v16).toHaveLength(2);
+    expect(v16).toHaveLength(3);
     expect(v16.every((a) => a.id.length === 26 && v15.every((b) => a.id > b.id))).toBe(true);
     expect(eventosMigracao().map((x) => x.id)).toEqual(m.map((x) => x.id));
     const e = derivar([...base, ...eventosMigracao()], t('2026-12-10 10:00'));

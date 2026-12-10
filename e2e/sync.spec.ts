@@ -29,8 +29,8 @@ test.describe('Sync com o GitHub', () => {
     await configurar(page);
     await expect.poll(() => [...gh.arquivos.keys()].sort()).toEqual(['README.md', 'config/eventos.json', 'resumo.json']);
     // seed (8) + migrações da v1.4 (Cardio leve e Cardio forte), da v1.5 (Exercícios matinais e Treino de abdômen)
-    // e da v1.6 (abdômen de 15 min pesado e arquivamento da matinais)
-    expect(gh.json('config/eventos.json').eventos).toHaveLength(14);
+    // e da v1.6 (abdômen de 15 min pesado e os dois arquivamentos da matinais, 10/12 e 09/12)
+    expect(gh.json('config/eventos.json').eventos).toHaveLength(15);
 
     await page.getByRole('button', { name: 'Voltar' }).click();
     await page.getByRole('button', { name: 'Acordei: check-in de Despertar' }).click();

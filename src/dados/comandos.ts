@@ -5,7 +5,7 @@ import { TIPOS_DE_CONFIG } from './tipos';
 import { db, gravarKv } from './db';
 import { agora } from './relogio';
 import { adicionarEventos, estadoAtual, todosEventos } from './store';
-import { MISSAO_MATINAIS, TITULO_MATINAIS, V16_DESDE, eventosMigracao, eventosSeed, idArquivoMatinaisManual, normalizarTitulo } from './seed';
+import { MISSAO_MATINAIS, TITULO_MATINAIS, MATINAIS_SAI_DE, eventosMigracao, eventosSeed, idArquivoMatinaisManual, normalizarTitulo } from './seed';
 import { ulid } from '../regras/ulid';
 import { somaDias } from '../regras/tempo';
 import { chaveAlvo, janelaCabeNoDia, viradaPermitida } from '../regras/derivar';
@@ -75,7 +75,7 @@ export async function garantirMigracoes() {
   const defs = await db.eventos.where('tipo').equals('missao_definida').toArray();
   const jaTemMatinais = defs.some((e) => e.tipo === 'missao_definida' && e.p.missao !== MISSAO_MATINAIS
     && normalizarTitulo(e.p.titulo) === normalizarTitulo(TITULO_MATINAIS));
-  // v1.6: a "Exercícios matinais" sai das diárias a partir de 10/12, inclusive a criada à mão
+  // v1.6.1: a "Exercícios matinais" sai das diárias a partir de 09/12, inclusive a criada à mão
   const arqs = await db.eventos.where('tipo').equals('missao_arquivada').toArray();
   const manuais = [...new Set(defs.filter((e) => e.tipo === 'missao_definida' && e.p.missao !== MISSAO_MATINAIS
     && normalizarTitulo(e.p.titulo) === normalizarTitulo(TITULO_MATINAIS)).map((e) => e.tipo === 'missao_definida' ? e.p.missao : ''))];
@@ -85,7 +85,7 @@ export async function garantirMigracoes() {
     const ultimaDef = defs.filter((e) => e.tipo === 'missao_definida' && e.p.missao === missao).map((e) => e.id).sort().pop()!;
     const jaArquivada = arqs.some((a) => a.tipo === 'missao_arquivada' && a.p.missao === missao && a.id > ultimaDef);
     if (!jaArquivada && id > ultimaDef && !(await db.eventos.get(id))) {
-      migr.push({ id, tipo: 'missao_arquivada', em: 0, dia: V16_DESDE, v: 1, origem: 'seed', p: { missao, vigenteDe: V16_DESDE } });
+      migr.push({ id, tipo: 'missao_arquivada', em: 0, dia: MATINAIS_SAI_DE, v: 1, origem: 'seed', p: { missao, vigenteDe: MATINAIS_SAI_DE } });
     }
   }
   const faltam = migr.filter((e) => !existentes.has(e.id)

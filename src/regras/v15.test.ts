@@ -30,7 +30,8 @@ describe('treino de abdômen e ordem (v1.5)', () => {
 
   it('V15-U2 ordem de quarta e de sábado (sábado já na v1.6), com o cardio depois do abdômen', () => {
     const e = derivar(base, t('2026-12-20 10:00'));
-    expect(ids(e, '2026-12-09')).toEqual(['despertar', 'recolher', 'matinais', 'forca', 'abdomen', 'cardio', 'direito', 'ingles', 'leitura']);
+    // v1.6.1: matinais já sai em 09/12
+    expect(ids(e, '2026-12-09')).toEqual(['despertar', 'recolher', 'forca', 'abdomen', 'cardio', 'direito', 'ingles', 'leitura']);
     // v1.6: de 10/12 em diante, sem Exercícios matinais (ver v16.test.ts)
     expect(ids(e, '2026-12-12')).toEqual(['despertar', 'recolher', 'forca', 'abdomen', 'cardio_forte', 'direito', 'ingles', 'leitura']);
     // domingo: sem força, abdômen e cardio

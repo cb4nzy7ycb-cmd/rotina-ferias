@@ -18,10 +18,10 @@ test.describe('v1.6: abdômen de 15 min no máximo e sem Exercícios matinais', 
     await axe(page, 'Hoje, quinta 10/12');
   });
 
-  test('V16-H2 quarta 09/12 continua como era: matinais de 15 min e abdômen de 10 min médio', async ({ page }) => {
+  test('V16-H2 quarta 09/12 (v1.6.1): já sem matinais, abdômen ainda de 10 min médio', async ({ page }) => {
     await abrirReal(page, '2026-12-09 08:00');
     await fecharPainel(page);
-    await expect(linha(page, 'Exercícios matinais')).toHaveAccessibleName(/0 min de 15 min/);
+    await expect(linha(page, 'Exercícios matinais')).toHaveCount(0);
     await expect(linha(page, 'Treino de abdômen')).toHaveAccessibleName(/0 min de 10 min/);
     await expect(linha(page, 'Treino de abdômen').getByRole('img', { name: 'Esforço médio' })).toBeVisible();
   });

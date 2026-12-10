@@ -69,6 +69,8 @@ const idV15 = (i: number) => `01M9A8YC600000000000V15A${String(i).padStart(2, '0
  * Ids com o tempo de 10/12/2026 05:00 UTC: ordenam depois da v1.5 e de qualquer edição feita até ali.
  */
 export const V16_DESDE: DiaLogico = '2026-12-10';
+/** v1.6.1 (10/12, 01:32): a pedido do Luca, a Exercícios matinais sai já do dia 09/12, para não gerar falha nem penalidade. */
+export const MATINAIS_SAI_DE: DiaLogico = '2026-12-09';
 export const MIGRACOES_V16: MissaoDefinida['p'][] = [
   { missao: MISSAO_ABDOMEN, titulo: 'Treino de abdômen', modo: 'cronometro', metaMin: 15,
     dias: SEG_A_SAB, esforco: 'pesado', atributo: 'forca', vigenteDe: V16_DESDE },
@@ -91,6 +93,9 @@ export function eventosMigracao(): Evento[] {
     })),
     { id: idV16(2), tipo: 'missao_arquivada', em: 0, dia: V16_DESDE, v: 1, origem: 'seed',
       p: { missao: MISSAO_MATINAIS, vigenteDe: V16_DESDE } },
+    // v1.6.1: evento novo (os eventos nunca mudam; o V16A02 pode já estar gravado no aparelho com 10/12)
+    { id: idV16(3), tipo: 'missao_arquivada', em: 0, dia: MATINAIS_SAI_DE, v: 1, origem: 'seed',
+      p: { missao: MISSAO_MATINAIS, vigenteDe: MATINAIS_SAI_DE } },
   ];
 }
 
