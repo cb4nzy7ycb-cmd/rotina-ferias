@@ -28,12 +28,13 @@ describe('treino de abdômen e ordem (v1.5)', () => {
     expect(ids(e, '2026-12-08')).toEqual(['despertar', 'recolher', 'matinais', 'forca', 'abdomen', 'direito', 'ingles', 'leitura']);
   });
 
-  it('V15-U2 ordem de quarta e de sábado, com o cardio depois do abdômen', () => {
+  it('V15-U2 ordem de quarta e de sábado (sábado já na v1.6), com o cardio depois do abdômen', () => {
     const e = derivar(base, t('2026-12-20 10:00'));
     expect(ids(e, '2026-12-09')).toEqual(['despertar', 'recolher', 'matinais', 'forca', 'abdomen', 'cardio', 'direito', 'ingles', 'leitura']);
-    expect(ids(e, '2026-12-12')).toEqual(['despertar', 'recolher', 'matinais', 'forca', 'abdomen', 'cardio_forte', 'direito', 'ingles', 'leitura']);
-    // domingo: matinais também (todos os dias), sem força, abdômen e cardio
-    expect(ids(e, '2026-12-13')).toEqual(['despertar', 'recolher', 'matinais', 'direito', 'ingles', 'leitura']);
+    // v1.6: de 10/12 em diante, sem Exercícios matinais (ver v16.test.ts)
+    expect(ids(e, '2026-12-12')).toEqual(['despertar', 'recolher', 'forca', 'abdomen', 'cardio_forte', 'direito', 'ingles', 'leitura']);
+    // domingo: sem força, abdômen e cardio
+    expect(ids(e, '2026-12-13')).toEqual(['despertar', 'recolher', 'direito', 'ingles', 'leitura']);
   });
 
   it('V15-U3 abdômen de segunda a sábado a partir de 08/12; domingo e segunda 07/12 sem ele', () => {

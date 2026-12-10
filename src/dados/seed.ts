@@ -62,6 +62,22 @@ export const MIGRACOES_V15: MissaoDefinida['p'][] = [
 ];
 const idV15 = (i: number) => `01M9A8YC600000000000V15A${String(i).padStart(2, '0')}`;
 
+/**
+ * v1.6 (10/12/2026, pedido do Luca depois do uso de 09/12): a partir de quinta, 10/12,
+ * - Treino de abdômen passa a 15 min, com esforço pesado (o máximo da escala);
+ * - Exercícios matinais sai das diárias (arquivada; 08/12 e 09/12 ficam como foram).
+ * Ids com o tempo de 10/12/2026 05:00 UTC: ordenam depois da v1.5 e de qualquer edição feita até ali.
+ */
+export const V16_DESDE: DiaLogico = '2026-12-10';
+export const MIGRACOES_V16: MissaoDefinida['p'][] = [
+  { missao: MISSAO_ABDOMEN, titulo: 'Treino de abdômen', modo: 'cronometro', metaMin: 15,
+    dias: SEG_A_SAB, esforco: 'pesado', atributo: 'forca', vigenteDe: V16_DESDE },
+];
+const TEMPO_V16 = '01M9F55540';
+const idV16 = (i: number) => `${TEMPO_V16}0000000000V16A${String(i).padStart(2, '0')}`;
+/** Arquivamento de uma "Exercícios matinais" criada à mão: id fixo derivado do id dela, para não duplicar entre aparelhos. */
+export const idArquivoMatinaisManual = (missao: string) => `${TEMPO_V16}00000000V16M${missao.slice(-4).toUpperCase()}`;
+
 export function eventosMigracao(): Evento[] {
   return [
     ...MIGRACOES_V14.map((p, i): Evento => ({
@@ -70,6 +86,11 @@ export function eventosMigracao(): Evento[] {
     ...MIGRACOES_V15.map((p, i): Evento => ({
       id: idV15(i + 1), tipo: 'missao_definida', em: 0, dia: V15_DESDE, v: 1, origem: 'seed', p,
     })),
+    ...MIGRACOES_V16.map((p, i): Evento => ({
+      id: idV16(i + 1), tipo: 'missao_definida', em: 0, dia: V16_DESDE, v: 1, origem: 'seed', p,
+    })),
+    { id: idV16(2), tipo: 'missao_arquivada', em: 0, dia: V16_DESDE, v: 1, origem: 'seed',
+      p: { missao: MISSAO_MATINAIS, vigenteDe: V16_DESDE } },
   ];
 }
 

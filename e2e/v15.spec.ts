@@ -23,7 +23,8 @@ test.describe('Treino de abdômen e ordem das missões', () => {
     await abrirReal(page, '2026-12-12 08:00');
     await fecharPainel(page);
     const o = await ordem(page);
-    expect(o.slice(0, 9)).toEqual(['Despertar', 'Recolher', 'Exercícios matinais', 'Treino de força', 'Treino de abdômen', 'Cardio forte', 'Direito', 'Inglês', 'Leitura']);
+    // v1.6: de 10/12 em diante, sem Exercícios matinais
+    expect(o.slice(0, 8)).toEqual(['Despertar', 'Recolher', 'Treino de força', 'Treino de abdômen', 'Cardio forte', 'Direito', 'Inglês', 'Leitura']);
     await page.close();
     const p2 = await context.newPage();
     await p2.clock.install({ time: new Date('2026-12-13T08:00:00-04:00') });

@@ -28,8 +28,9 @@ test.describe('Sync com o GitHub', () => {
     await fecharPainel(page);
     await configurar(page);
     await expect.poll(() => [...gh.arquivos.keys()].sort()).toEqual(['README.md', 'config/eventos.json', 'resumo.json']);
-    // seed (8) + migrações da v1.4 (Cardio leve e Cardio forte) e da v1.5 (Exercícios matinais e Treino de abdômen)
-    expect(gh.json('config/eventos.json').eventos).toHaveLength(12);
+    // seed (8) + migrações da v1.4 (Cardio leve e Cardio forte), da v1.5 (Exercícios matinais e Treino de abdômen)
+    // e da v1.6 (abdômen de 15 min pesado e arquivamento da matinais)
+    expect(gh.json('config/eventos.json').eventos).toHaveLength(14);
 
     await page.getByRole('button', { name: 'Voltar' }).click();
     await page.getByRole('button', { name: 'Acordei: check-in de Despertar' }).click();
@@ -80,7 +81,7 @@ test.describe('Sync com o GitHub', () => {
       hist.push({ id: `${String(em0.toString(32)).toUpperCase().padStart(10, '0').slice(0, 10)}MATINAI0000${String(k).padStart(5, '0')}`.slice(0, 26), tipo: 'tempo_manual', em: em0, dia: d, v: 1, origem: 'manual', p: { alvo: { missao: 'matinais' }, minutos: 15 } } as Evento);
       if (k === 13) continue; // domingo
       const em = paredeParaEpoch(2026, 12, k, 17, 25, 'America/Cuiaba');
-      hist.push({ id: `${String(em.toString(32)).toUpperCase().padStart(10, '0').slice(0, 10)}ABDOMEN0000${String(k).padStart(5, '0')}`.slice(0, 26), tipo: 'tempo_manual', em, dia: d, v: 1, origem: 'manual', p: { alvo: { missao: 'abdomen' }, minutos: 10 } } as Evento);
+      hist.push({ id: `${String(em.toString(32)).toUpperCase().padStart(10, '0').slice(0, 10)}ABDOMEN0000${String(k).padStart(5, '0')}`.slice(0, 26), tipo: 'tempo_manual', em, dia: d, v: 1, origem: 'manual', p: { alvo: { missao: 'abdomen' }, minutos: k >= 10 ? 15 : 10 } } as Evento); // v1.6: 15 min desde 10/12
     }
     gh.colocar('config/eventos.json', JSON.stringify({ formato: 1, eventos: hist.filter((e) => TIPOS_DE_CONFIG.has(e.tipo)) }));
     const dias = new Set(hist.filter((e) => !TIPOS_DE_CONFIG.has(e.tipo)).map((e) => e.dia));

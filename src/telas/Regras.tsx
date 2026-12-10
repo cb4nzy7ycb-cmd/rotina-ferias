@@ -23,7 +23,7 @@ export function Regras() {
       <Toggle label="Hard Mode" hint="Sempre ativo. Não há como desligar para escapar de uma penalidade." checked disabled onChange={() => {}} />
       <SistemaPanel kicker="Hard Mode" title="Dia não cumprido" tone="warning">
         <ol class="a-regras">
-          <li>No dia seguinte surge uma Missão de Penalidade: +{r.penalidade.minutos} min de cardio se falhou Exercícios matinais, Treino de força, Treino de abdômen, Cardio (leve ou forte), Despertar ou Recolher; senão, +{r.penalidade.minutos} min na primeira missão de estudo que falhou.</li>
+          <li>No dia seguinte surge uma Missão de Penalidade: +{r.penalidade.minutos} min de cardio se falhou Treino de força, Treino de abdômen, Cardio (leve ou forte), Despertar ou Recolher; senão, +{r.penalidade.minutos} min na primeira missão de estudo que falhou.</li>
           <li>Penalidade não cumprida até a virada: {r.penalidade.xpSeFalhar} XP. Não gera outra penalidade.</li>
           <li>O XP total nunca fica abaixo de zero, mas nível e rank podem descer.</li>
         </ol>
