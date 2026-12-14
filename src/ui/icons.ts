@@ -1,7 +1,7 @@
 // Ícones do Lucide (licença ISC). Um mapa só, para as telas não escolherem ícone por conta própria.
 import {
   Activity, Dumbbell, Flame, Sun, HeartPulse, Scale, Languages, BookOpen, ShieldCheck,
-  Sunrise, Moon, Bike, Briefcase,
+  Sunrise, Moon, Bike, Briefcase, Footprints,
 } from 'lucide-preact';
 import type { ComponentType } from 'preact';
 
@@ -27,6 +27,7 @@ export const ICONE_MISSAO: Record<string, Icon> = {
   cardio: Bike,
   cardio_forte: Flame,
   abdomen: Activity,
+  treino_b: Footprints,
   matinais: Sun,
   ingles: Languages,
   direito: Scale,

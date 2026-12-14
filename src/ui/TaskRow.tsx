@@ -1,6 +1,6 @@
 import type { ComponentType } from 'preact';
 import { useRef } from 'preact/hooks';
-import { Play, Pause, Check, X, PiggyBank, Ticket, Lock, TriangleAlert, Sunrise, Moon, PenLine } from 'lucide-preact';
+import { Play, Pause, Check, X, PiggyBank, Ticket, Lock, TriangleAlert, Sunrise, Moon, PenLine, RotateCcw } from 'lucide-preact';
 import { EffortDots, ProgressBar } from './Progress';
 import type { Esforco } from './icons';
 
@@ -25,6 +25,8 @@ export interface TaskRowProps {
   bancoMin?: number;
   /** Dia passado ou futuro: sem ação à direita. */
   somenteLeitura?: boolean;
+  /** v1.7: treino A/B que voltou de outro dia ("reposição de segunda"). */
+  reposicao?: string;
   /** Check-in fora da janela: botão desativado com o motivo. */
   janelaFechada?: string;
   onOpen?: () => void;
@@ -86,8 +88,9 @@ export function TaskRow(p: TaskRowProps) {
       <div class="g-task__icon" aria-hidden="true"><Icon size={22} /></div>
       <button type="button" class="g-task__body" style={{ background: 'none', border: 0, padding: 0, textAlign: 'left', cursor: 'pointer' }}
         onClick={p.onOpen} onPointerDown={startLP} onPointerUp={cancelLP} onPointerLeave={cancelLP} onPointerCancel={cancelLP}
-        aria-label={`${[titulo, meta1, STATUS_VISIVEL[status], p.manual ? 'inclui lançamento manual' : null].filter(Boolean).join(', ')}. Abrir opções`} aria-haspopup="dialog">
+        aria-label={`${[titulo, p.reposicao, meta1, STATUS_VISIVEL[status], p.manual ? 'inclui lançamento manual' : null].filter(Boolean).join(', ')}. Abrir opções`} aria-haspopup="dialog">
         <span class="g-task__title">{titulo}<EffortDots level={esforco} /></span>{' '}
+        {p.reposicao && <span class="g-task__tag" aria-hidden="true"><RotateCcw size={12} />{p.reposicao}</span>}{' '}
         <span class="g-task__meta">
           {p.manual && <PenLine size={12} aria-label="inclui lançamento manual" />}
           <span>{meta1}</span>

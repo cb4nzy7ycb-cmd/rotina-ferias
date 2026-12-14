@@ -83,7 +83,7 @@ function PainelDia({ e, desde, onFim }: { e: Estado; desde: string | null; onFim
         {hoje.penalidade && !hoje.penalidade.cumprida && (
           <SistemaPanel kicker="Hard Mode" title="Missão de Penalidade" tone="warning">
             <p class="t-sm" style={{ margin: 0 }}>
-              +{hoje.penalidade.metaMin} min de {hoje.penalidade.tipo === 'cardio' ? 'cardio' : 'estudo'} até a virada. Se não cumprir, {fmtXp(REGRAS.penalidade.xpSeFalhar)}.
+              {hoje.penalidade.titulo} até a virada. {hoje.penalidade.detalhe} Se não cumprir, {fmtXp(REGRAS.penalidade.xpSeFalhar)}.
             </p>
           </SistemaPanel>
         )}

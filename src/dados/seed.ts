@@ -80,6 +80,24 @@ const idV16 = (i: number) => `${TEMPO_V16}0000000000V16A${String(i).padStart(2, 
 /** Arquivamento de uma "Exercícios matinais" criada à mão: id fixo derivado do id dela, para não duplicar entre aparelhos. */
 export const idArquivoMatinaisManual = (missao: string) => `${TEMPO_V16}00000000V16M${missao.slice(-4).toUpperCase()}`;
 
+/**
+ * v1.7 (14/12/2026, pedido do Luca): o Treino de abdômen diário vira o revezamento A/B, de segunda a sábado, a partir de
+ * segunda, 14/12:
+ * - Treino A, abdômen (a missão 'abdomen' de sempre, para o histórico seguir junto): segunda, quarta e sexta, 10 min;
+ * - Treino B, panturrilha e antebraço (missão nova 'treino_b'): terça, quinta e sábado, 15 min.
+ * Treino que não for feito no dia volta no dia de treino seguinte, junto com o do dia (regra em derivar.ts, REPOSICAO).
+ * Ids com o tempo de 14/12/2026 20:00 UTC: ordenam depois da v1.6 e de qualquer edição feita até ali.
+ */
+export const V17_DESDE: DiaLogico = '2026-12-14';
+export const MISSAO_TREINO_B = 'treino_b';
+export const MIGRACOES_V17: MissaoDefinida['p'][] = [
+  { missao: MISSAO_ABDOMEN, titulo: 'Treino A · Abdômen', modo: 'cronometro', metaMin: 10,
+    dias: [1, 3, 5], esforco: 'pesado', atributo: 'forca', vigenteDe: V17_DESDE },
+  { missao: MISSAO_TREINO_B, titulo: 'Treino B · Panturrilha e antebraço', modo: 'cronometro', metaMin: 15,
+    dias: [2, 4, 6], esforco: 'pesado', atributo: 'forca', vigenteDe: V17_DESDE },
+];
+const idV17 = (i: number) => `01M9V27ZG00000000000V17A${String(i).padStart(2, '0')}`;
+
 export function eventosMigracao(): Evento[] {
   return [
     ...MIGRACOES_V14.map((p, i): Evento => ({
@@ -96,6 +114,9 @@ export function eventosMigracao(): Evento[] {
     // v1.6.1: evento novo (os eventos nunca mudam; o V16A02 pode já estar gravado no aparelho com 10/12)
     { id: idV16(3), tipo: 'missao_arquivada', em: 0, dia: MATINAIS_SAI_DE, v: 1, origem: 'seed',
       p: { missao: MISSAO_MATINAIS, vigenteDe: MATINAIS_SAI_DE } },
+    ...MIGRACOES_V17.map((p, i): Evento => ({
+      id: idV17(i + 1), tipo: 'missao_definida', em: 0, dia: V17_DESDE, v: 1, origem: 'seed', p,
+    })),
   ];
 }
 

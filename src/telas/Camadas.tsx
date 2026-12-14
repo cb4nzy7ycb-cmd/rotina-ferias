@@ -102,7 +102,7 @@ function OpcoesPenalidade({ e, dia }: { e: Estado; dia: string }) {
   return (
     <BottomSheet title="Missão de Penalidade" onClose={fechar}>
       <p class="t-sm g-muted" style={{ margin: '0 0 var(--s-2)' }}>
-        O dia {dataNumerica(p.origem)} não foi cumprido. Faça +{p.metaMin} min de {p.tipo === 'cardio' ? 'cardio' : 'estudo'} até a virada, ou perca {Math.abs(REGRAS.penalidade.xpSeFalhar)} XP.
+        O dia {dataNumerica(p.origem)} não foi cumprido. Sorteio do Sistema: {p.titulo}, até a virada, ou perca {Math.abs(REGRAS.penalidade.xpSeFalhar)} XP. {p.detalhe}
         Este tempo não conta para a meta regular nem para o banco.
       </p>
       <ul class="g-list">

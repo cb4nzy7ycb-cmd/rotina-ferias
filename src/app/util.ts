@@ -4,6 +4,7 @@ import type { Alvo } from '../dados/tipos';
 import type { Estado, MissaoDoDia } from '../regras/derivar';
 import { ATRIBUTOS, ICONE_MISSAO } from '../ui/icons';
 import { MISSAO_PENALIDADE } from '../regras/constantes';
+import { nomeDiaSemana } from '../regras/tempo';
 import type { TaskRowProps } from '../ui/TaskRow';
 
 type Icon = ComponentType<{ size?: number }>;
@@ -45,6 +46,7 @@ export function propsTaskRow(e: Estado, m: MissaoDoDia, dia: string, leitura: bo
     manual: m.manual,
     bancoMin: m.bancoMin || undefined,
     somenteLeitura: leitura || futura,
+    reposicao: m.reposicaoDe ? `Reposição de ${nomeDiaSemana(m.reposicaoDe, true).toLowerCase()}` : undefined,
     janelaFechada: m.def.modo === 'checkin' && m.status === 'afazer' && !m.janelaAberta ? m.janelaMotivo : undefined,
   };
 }

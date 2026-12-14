@@ -26,7 +26,7 @@ function CronometroFixo() {
   if (!c) return null;
   const titulo = tituloAlvo(e, c.alvo);
   const meta = 'missao' in c.alvo
-    ? c.alvo.missao === MISSAO_PENALIDADE ? REGRAS.penalidade.minutos : e.dias.get(e.hoje)?.missoes.find((m) => m.id === c.chave)?.def.metaMin
+    ? c.alvo.missao === MISSAO_PENALIDADE ? (e.dias.get(e.hoje)?.penalidade?.metaMin ?? REGRAS.penalidade.minutos) : e.dias.get(e.hoje)?.missoes.find((m) => m.id === c.chave)?.def.metaMin
     : undefined;
   return (
     <LiveTimer titulo={titulo} decorrido={fmtCronometro(c.decorridoMs)} feitoMin={c.totalHojeMin} metaMin={meta}

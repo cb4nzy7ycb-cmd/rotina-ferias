@@ -5,7 +5,7 @@ import { Button } from '../ui/Button';
 import { Toggle } from '../ui/Form';
 import { SistemaPanel } from '../ui/Overlay';
 import { voltar } from '../app/estado-ui';
-import { REGRAS } from '../regras/constantes';
+import { REGRAS, PENALIDADES } from '../regras/constantes';
 import { somaDias } from '../regras/tempo';
 import { BONUS_POR_DIA, BONUS_XP } from '../regras/bonus';
 import { CALISTENIA } from '../regras/treinoCasa';
@@ -23,7 +23,9 @@ export function Regras() {
       <Toggle label="Hard Mode" hint="Sempre ativo. Não há como desligar para escapar de uma penalidade." checked disabled onChange={() => {}} />
       <SistemaPanel kicker="Hard Mode" title="Dia não cumprido" tone="warning">
         <ol class="a-regras">
-          <li>No dia seguinte surge uma Missão de Penalidade: +{r.penalidade.minutos} min de cardio se falhou Treino de força, Treino de abdômen, Cardio (leve ou forte), Despertar ou Recolher; senão, +{r.penalidade.minutos} min na primeira missão de estudo que falhou.</li>
+          <li>No dia seguinte o Sistema sorteia uma Missão de Penalidade, sem repetir a da véspera: {PENALIDADES.map((p) => p.titulo + (p.dias ? ' (só terça e quinta)' : '')).join(', ')}.</li>
+          <li>Cardio extra só cai em terça e quinta, os dias sem cardio, para nunca somar 1 h de esteira.</li>
+          <li>Treino A (abdômen) e Treino B (panturrilha e antebraço) se revezam de segunda a sábado. O que não for feito volta no próximo dia de treino, junto com o do dia; domingo não conta.</li>
           <li>Penalidade não cumprida até a virada: {r.penalidade.xpSeFalhar} XP. Não gera outra penalidade.</li>
           <li>O XP total nunca fica abaixo de zero, mas nível e rank podem descer.</li>
         </ol>

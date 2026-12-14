@@ -26,7 +26,8 @@ const abd = (e: ReturnType<typeof derivar>, dia: string) => e.dias.get(dia)!.mis
 describe('v1.6: abdômen de 15 min no esforço máximo, sem Exercícios matinais', () => {
   it('V16-U1 de quinta 10/12 em diante: abdômen 15 min, esforço pesado, seg a sáb; 08/12 e 09/12 seguem com 10 min médio', () => {
     const e = derivar(base, t('2026-12-20 10:00'));
-    for (const d of ['2026-12-10', '2026-12-11', '2026-12-12', '2026-12-14', '2026-12-19']) {
+    // v1.7: de 14/12 em diante vale o revezamento A/B (v17.test.ts)
+    for (const d of ['2026-12-10', '2026-12-11', '2026-12-12']) {
       expect(abd(e, d).def).toMatchObject({ titulo: 'Treino de abdômen', metaMin: 15, esforco: 'pesado', atributo: 'forca' });
     }
     for (const d of ['2026-12-08', '2026-12-09']) expect(abd(e, d).def).toMatchObject({ metaMin: 10, esforco: 'medio' });

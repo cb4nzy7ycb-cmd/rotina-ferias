@@ -60,10 +60,9 @@ function alternar(e: Estado, alvo: Alvo, chave: string, titulo: string, extra: P
 
 function Penalidade({ e, d, leitura }: { e: Estado; d: DiaDerivado; leitura: boolean }) {
   const p = d.penalidade!;
-  const ref = p.tipo === 'cardio' ? 'cardio' : (d.missoes.find((m) => m.id === p.missaoRef)?.def.titulo ?? 'estudo').toLowerCase();
   const status = p.cumprida ? 'cumprida' : p.andamento ? 'andamento' : d.fechado ? 'perdida' : 'penalidade';
   return (
-    <TaskRow titulo={`Penalidade: +30 min de ${ref}`} icon={TriangleIcon} esforco="medio" status={status}
+    <TaskRow titulo={`Penalidade: ${p.titulo}`} icon={TriangleIcon} esforco="medio" status={status}
       feitoMin={p.feitoMin} metaMin={p.metaMin} somenteLeitura={leitura}
       onOpen={() => abrir({ tipo: 'penalidade', dia: d.dia })}
       onAction={() => alternar(e, { missao: MISSAO_PENALIDADE }, MISSAO_PENALIDADE, 'Penalidade')} />
