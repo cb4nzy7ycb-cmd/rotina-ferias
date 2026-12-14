@@ -27,7 +27,7 @@ export function LevelBlock({ nivel, xpNoNivel, xpParaProximo, xpTotal, rank, pro
           <span class="t-xs g-muted g-num">{n(xpTotal)} XP</span>
         </div>
         <ProgressBar value={xpNoNivel / xpParaProximo} label={`XP no nível ${nivel}`} />
-        <span class="t-xs g-muted g-num">{n(xpNoNivel)} / {n(xpParaProximo)} para o nível {nivel + 1}{proximoRank ? ` · rank ${proximoRank.rank} em ${n(proximoRank.faltam)} XP` : ''}</span>
+        <span class="t-xs g-muted g-num">{n(xpNoNivel)} / {n(xpParaProximo)} para o nível {nivel + 1}{proximoRank ? ` · rank ${proximoRank.rank} em ${n(proximoRank.faltam)}\u00a0XP` : ''}</span>
       </div>
     </div>
   );

@@ -46,7 +46,7 @@ export function Insights() {
             <StatTile value={fmtMin(totalMissoes)} label="em missões no programa" tone="accent" />
             <StatTile value={fmtMin(horasSemana)} label={`na semana ${semanaAtual}`} />
             <StatTile value={fmtMin(e.avulsasTotalMin)} label="em avulsas" />
-            <StatTile value={`${[...e.dias.values()].filter((d) => d.xpBonus > 0).length}`} label="Missões Diárias completas" tone="success" />
+            <StatTile value={`${[...e.dias.values()].filter((d) => d.xpBonus > 0).length}`} label="Missões Diárias completas" />
           </div>
           <section aria-labelledby="h-semanas" class="g-card g-stack">
             <h2 id="h-semanas" class="t-label g-muted" style={{ margin: 0 }}>Horas por semana</h2>

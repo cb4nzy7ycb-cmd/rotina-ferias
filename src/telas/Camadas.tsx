@@ -2,8 +2,9 @@
 // treino do dia, registro de avulsa e confirmação destrutiva.
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import {
-  Play, Pause, PenLine, PiggyBank, Ticket, Pencil, Archive, History, Dumbbell, Sunrise, Moon, Undo2, Clock, Check,
+  Play, Pause, PenLine, PiggyBank, Ticket, Pencil, Archive, History, Dumbbell, Sunrise, Moon, Undo2, Clock, Check, ListChecks,
 } from 'lucide-preact';
+import { FICHA_A, FICHA_B, FICHA_CALISTENIA, fichaDaMissao, type Ficha } from '../regras/treinoAB';
 import { useEstado, todosEventos } from '../dados/store';
 import type { Estado } from '../regras/derivar';
 import type { Alvo, Atributo, CategoriaAvulsa, GrupoTreino } from '../dados/tipos';
@@ -68,6 +69,13 @@ function Opcoes({ e, missao, dia }: { e: Estado; missao: string; dia: string }) 
             end={saldo?.saldoMin ? `${fmtMin(saldo.saldoMin)}${saldo.venceEm ? ` · vence ${dataNumerica(saldo.venceEm)}` : ''}` : undefined}
             disabled={b.max <= 0} onClick={() => abrir({ tipo: 'banco', missao })} />
         )}
+        {fichaDaMissao(missao) && (
+          <SheetItem icon={<ListChecks size={20} />} label="Ver a ficha do treino" hint={fichaDaMissao(missao)!.resumo.split(',')[0]}
+            onClick={() => abrir({ tipo: 'ficha', ficha: missao === 'abdomen' ? 'A' : 'B' })} />
+        )}
+        {m.reposicaoDe && (
+          <li class="t-xs g-muted" style={{ padding: 'var(--s-2) var(--s-1) 0' }}>Reposição: este treino era de {dataNumerica(m.reposicaoDe)} e não foi feito.</li>
+        )}
         {hoje && missao === 'forca' && (
           <SheetItem icon={<Dumbbell size={20} />} label="Treino do dia" hint={NOME_VARIANTE[d.variante]} onClick={() => abrir({ tipo: 'treino' })} />
         )}
@@ -111,6 +119,7 @@ function OpcoesPenalidade({ e, dia }: { e: Estado; dia: string }) {
             onClick={async () => { fechar(); await executar(() => (rodando ? pararCronometro('pausa') : iniciarCronometro({ missao: MISSAO_PENALIDADE }))); }} />
         )}
         {hoje && <SheetItem icon={<PenLine size={20} />} label="Lançar tempo à mão" onClick={() => abrir({ tipo: 'lancar', alvo: { missao: MISSAO_PENALIDADE }, titulo: 'Penalidade' })} />}
+        {p.tipo === 'calistenia' && <SheetItem icon={<ListChecks size={20} />} label="Ver a ficha da calistenia" hint="flexões, agachamento, prancha e afundo" onClick={() => abrir({ tipo: 'ficha', ficha: 'calistenia' })} />}
         <SheetItem icon={<History size={20} />} label="Histórico do dia" onClick={() => abrir({ tipo: 'historico', missao: MISSAO_PENALIDADE, dia, titulo: 'Penalidade' })} />
       </ul>
     </BottomSheet>
@@ -493,6 +502,28 @@ function Avulsa({ e, inicial }: { e: Estado; inicial?: Extract<Alvo, { avulsa: u
 }
 
 // ---------------------------------------------------------------------------
+// v1.7: ficha do Treino A, do Treino B ou da calistenia de penalidade
+
+function FichaTreino({ ficha }: { ficha: Ficha }) {
+  return (
+    <BottomSheet title={ficha.titulo} onClose={fechar}>
+      <p class="t-sm g-muted" style={{ margin: '0 0 var(--s-3)' }}>{ficha.resumo}</p>
+      <ol class="a-ficha">
+        {ficha.exercicios.map((x, i) => (
+          <li key={x.nome}>
+            <span class="a-ficha__n g-num" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+            <span class="a-ficha__txt">{x.nome}<small>{x.dica}</small></span>
+            <span class="a-ficha__dose g-num">{x.dose}</span>
+          </li>
+        ))}
+      </ol>
+      {ficha.notas.map((n) => <p key={n} class="t-xs g-muted" style={{ margin: 'var(--s-2) 0 0' }}>{n}</p>)}
+      <Button block variant="secondary" style={{ marginTop: 'var(--s-4)' }} onClick={fechar}>Fechar</Button>
+    </BottomSheet>
+  );
+}
+
+// ---------------------------------------------------------------------------
 
 function Confirmar({ c }: { c: Extract<Camada, { tipo: 'confirmar' }> }) {
   return (
@@ -519,6 +550,7 @@ export function Camadas() {
     case 'banco': return <Banco e={e} missao={c.missao} />;
     case 'historico': return <Historico e={e} missao={c.missao} dia={c.dia} titulo={c.titulo} />;
     case 'treino': return <Treino e={e} />;
+    case 'ficha': return <FichaTreino ficha={c.ficha === 'A' ? FICHA_A : c.ficha === 'B' ? FICHA_B : FICHA_CALISTENIA} />;
     case 'avulsa': return <Avulsa e={e} inicial={c.inicial} />;
     case 'confirmar': return <Confirmar c={c} />;
   }

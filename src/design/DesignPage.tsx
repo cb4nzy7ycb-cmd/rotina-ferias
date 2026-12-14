@@ -109,7 +109,8 @@ export function DesignPage() {
           <TaskRow titulo="Leitura" icon={ICONE_MISSAO.leitura} esforco="medio" status="cumprida" feitoMin={165} metaMin={120} onAction={() => {}} />
           <TaskRow titulo="Cardio" icon={ICONE_MISSAO.cardio} esforco="medio" status="banco" feitoMin={20} metaMin={30} bancoMin={10} />
           <TaskRow titulo="Treino de força" icon={ICONE_MISSAO.forca} esforco="pesado" status="perdida" feitoMin={25} metaMin={60} somenteLeitura />
-          <TaskRow titulo="Penalidade: cardio extra" icon={ICONE_MISSAO.cardio} esforco="medio" status="penalidade" feitoMin={0} metaMin={30} onAction={() => {}} />
+          <TaskRow titulo="Penalidade: +30 min de leitura" icon={ICONE_MISSAO.leitura} esforco="medio" status="penalidade" feitoMin={0} metaMin={30} onAction={() => {}} />
+          <TaskRow titulo="Treino A · Abdômen" icon={ICONE_MISSAO.abdomen} esforco="pesado" status="afazer" feitoMin={0} metaMin={10} reposicao="Reposição de segunda" onAction={() => {}} />
           <TaskRow titulo="Recolher" icon={ICONE_MISSAO.recolher} esforco="leve" status="afazer" alvoHora="23:00" janelaFechada="Abre às 22:00" />
           <TaskRow titulo="Leitura" icon={ICONE_MISSAO.leitura} esforco="medio" status="dispensada" feitoMin={0} metaMin={120} somenteLeitura />
           <TaskRow titulo="Direito" icon={ICONE_MISSAO.direito} esforco="pesado" status="futura" feitoMin={0} metaMin={180} somenteLeitura />

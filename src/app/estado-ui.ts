@@ -49,6 +49,7 @@ export type Camada =
   | { tipo: 'banco'; missao: MissaoId }
   | { tipo: 'historico'; missao: string; dia: string; titulo: string }
   | { tipo: 'treino' }
+  | { tipo: 'ficha'; ficha: 'A' | 'B' | 'calistenia' }
   | { tipo: 'avulsa'; inicial?: { titulo: string; categoria: CategoriaAvulsa; atributo: Atributo } }
   | { tipo: 'confirmar'; titulo: string; texto: string; acao: string; perigo?: boolean; onSim: () => void | Promise<unknown> }
   | null;

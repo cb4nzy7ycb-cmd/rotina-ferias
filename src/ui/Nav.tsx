@@ -21,21 +21,35 @@ export function TabBar({ atual, onChange, inline }: { atual: Aba; onChange: (a: 
  * Barras por semana: missão (carmim claro) e avulsas (cinza), com a linha tracejada da meta.
  * Desenho em SVG puro, sem biblioteca de gráficos. Tabela oculta para leitor de tela.
  */
+/** Retângulo com só os cantos de cima arredondados (barras empilhadas sem vão). */
+function topoRedondo(x: number, y: number, w: number, h: number, r: number) {
+  if (h <= 0) return '';
+  const rr = Math.min(r, w / 2, h);
+  return `M${x},${y + h}V${y + rr}Q${x},${y} ${x + rr},${y}H${x + w - rr}Q${x + w},${y} ${x + w},${y + rr}V${y + h}Z`;
+}
+
 export function WeekBars({ semanas, meta, titulo }: { semanas: { rotulo: string; missao: number; avulsa: number }[]; meta: number; titulo: string }) {
   const W = 340, H = 160, pad = { l: 28, r: 4, t: 8, b: 20 };
-  const max = Math.max(meta * 1.2, ...semanas.map((s) => s.missao + s.avulsa), 1);
+  const max = Math.ceil(Math.max(meta * 1.2, ...semanas.map((s) => s.missao + s.avulsa), 1) / 20) * 20;
   const bw = (W - pad.l - pad.r) / semanas.length;
   const y = (v: number) => pad.t + (H - pad.t - pad.b) * (1 - v / max);
   return (
     <figure style={{ margin: 0 }}>
       <svg class="g-chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={titulo}>
+        <defs>
+          <linearGradient id="g-bar-grad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="var(--c-accent-strong)" />
+            <stop offset="1" stop-color="var(--c-accent)" />
+          </linearGradient>
+        </defs>
+        {[0, max / 2, max].map((v) => <line key={`g${v}`} class="g-chart__grid" x1={pad.l} x2={W - pad.r} y1={y(v)} y2={y(v)} />)}
         {[0, max / 2, max].map((v) => <text key={v} class="g-chart__axis" x={0} y={y(v) + 4}>{Math.round(v)}h</text>)}
         {semanas.map((s, i) => {
-          const x = pad.l + i * bw + bw * 0.18, w = bw * 0.64;
+          const w = Math.min(bw * 0.64, 40), x = pad.l + i * bw + (bw - w) / 2;
           return (
             <g key={s.rotulo}>
-              <rect class="g-chart__bar" x={x} y={y(s.missao)} width={w} height={y(0) - y(s.missao)} rx={2} />
-              {s.avulsa > 0 && <rect class="g-chart__bar--extra" x={x} y={y(s.missao + s.avulsa)} width={w} height={y(0) - y(s.avulsa)} rx={2} />}
+              <path class="g-chart__bar" style={{ fill: 'url(#g-bar-grad)' }} d={topoRedondo(x, y(s.missao), w, y(0) - y(s.missao), s.avulsa > 0 ? 0 : 6)} />
+              {s.avulsa > 0 && <path class="g-chart__bar--extra" d={topoRedondo(x, y(s.missao + s.avulsa), w, y(s.missao) - y(s.missao + s.avulsa), 6)} />}
               <text class="g-chart__axis" x={x + w / 2} y={H - 4} text-anchor="middle">{s.rotulo}</text>
             </g>
           );
@@ -83,7 +97,7 @@ export function TimeChart({ pontos, de, ate, alvo, titulo }: {
       <svg class="g-chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={titulo}>
         {marcas.map((v) => <text key={v} class="g-chart__axis" x={0} y={y(v) + 4}>{hh(v)}</text>)}
         <line class="g-chart__goal" x1={pad.l} x2={W - pad.r} y1={y(alvo)} y2={y(alvo)} />
-        {segs.map((d) => <path key={d} d={d} fill="none" stroke="var(--c-accent-strong)" stroke-width={2} />)}
+        {segs.map((d) => <path key={d} d={d} fill="none" stroke="rgba(245,242,237,.28)" stroke-width={1.5} />)}
         {pontos.map((p, i) => p.min == null ? null : (
           <circle key={i} cx={x(i)} cy={y(p.min)} r={pontos.length > 40 ? 2 : 3} fill={p.min <= alvo ? 'var(--c-success)' : 'var(--c-accent-strong)'} />
         ))}

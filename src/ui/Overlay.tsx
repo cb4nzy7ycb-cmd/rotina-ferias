@@ -75,11 +75,13 @@ export function Modal({ title, onClose, children, inline, labelledIcon }: {
  * Painel do Sistema: a janela que abre o dia, fecha o dia, anuncia penalidade, nível e rank.
  * tone="warning" para penalidade e sequência em risco.
  */
-export function SistemaPanel({ kicker = 'Sistema', title, children, actions, tone, aside }: {
+export function SistemaPanel({ kicker = 'Sistema', title, children, actions, tone, aside, plain }: {
   kicker?: string; title: string; children?: ComponentChildren; actions?: ComponentChildren; tone?: 'warning'; aside?: ComponentChildren;
+  /** v1.7: painel informativo, com cara de cartão (Regras). */
+  plain?: boolean;
 }) {
   return (
-    <section class="g-sistema" data-tone={tone} aria-label={`${kicker}: ${title}`}>
+    <section class="g-sistema" data-tone={tone} data-variant={plain ? 'plain' : undefined} aria-label={`${kicker}: ${title}`}>
       <div class="g-sistema__head"><span class="t-label">[ {kicker} ]</span>{aside}</div>
       <h2 class="g-sistema__title">{title}</h2>
       {children}

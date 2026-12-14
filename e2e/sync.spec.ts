@@ -30,7 +30,8 @@ test.describe('Sync com o GitHub', () => {
     await expect.poll(() => [...gh.arquivos.keys()].sort()).toEqual(['README.md', 'config/eventos.json', 'resumo.json']);
     // seed (8) + migrações da v1.4 (Cardio leve e Cardio forte), da v1.5 (Exercícios matinais e Treino de abdômen)
     // e da v1.6 (abdômen de 15 min pesado e os dois arquivamentos da matinais, 10/12 e 09/12)
-    expect(gh.json('config/eventos.json').eventos).toHaveLength(15);
+    // v1.7: mais duas definições (Treino A · Abdômen de 10 min e Treino B · Panturrilha e antebraço), 15 + 2 = 17
+    expect(gh.json('config/eventos.json').eventos).toHaveLength(17);
 
     await page.getByRole('button', { name: 'Voltar' }).click();
     await page.getByRole('button', { name: 'Acordei: check-in de Despertar' }).click();
@@ -81,7 +82,11 @@ test.describe('Sync com o GitHub', () => {
       hist.push({ id: `${String(em0.toString(32)).toUpperCase().padStart(10, '0').slice(0, 10)}MATINAI0000${String(k).padStart(5, '0')}`.slice(0, 26), tipo: 'tempo_manual', em: em0, dia: d, v: 1, origem: 'manual', p: { alvo: { missao: 'matinais' }, minutos: 15 } } as Evento);
       if (k === 13) continue; // domingo
       const em = paredeParaEpoch(2026, 12, k, 17, 25, 'America/Cuiaba');
-      hist.push({ id: `${String(em.toString(32)).toUpperCase().padStart(10, '0').slice(0, 10)}ABDOMEN0000${String(k).padStart(5, '0')}`.slice(0, 26), tipo: 'tempo_manual', em, dia: d, v: 1, origem: 'manual', p: { alvo: { missao: 'abdomen' }, minutos: k >= 10 ? 15 : 10 } } as Evento); // v1.6: 15 min desde 10/12
+      // v1.7: a partir de 14/12 o treino alterna, A (abdômen, 10 min) em seg, qua e sex e B (panturrilha e antebraço, 15 min) em ter, qui e sáb;
+      // sem o B de terça (15/12) e de quinta (17/12) o dia 16 fecharia com a reposição pendente e deixaria de ser cumprido
+      const treino = k >= 14 ? (k % 2 === 0 ? { missao: 'abdomen', minutos: 10, marca: 'ABDOMEN0000' } : { missao: 'treino_b', minutos: 15, marca: 'TREINOB0000' })
+        : { missao: 'abdomen', minutos: k >= 10 ? 15 : 10, marca: 'ABDOMEN0000' }; // v1.6: 15 min desde 10/12
+      hist.push({ id: `${String(em.toString(32)).toUpperCase().padStart(10, '0').slice(0, 10)}${treino.marca}${String(k).padStart(5, '0')}`.slice(0, 26), tipo: 'tempo_manual', em, dia: d, v: 1, origem: 'manual', p: { alvo: { missao: treino.missao }, minutos: treino.minutos } } as Evento);
     }
     gh.colocar('config/eventos.json', JSON.stringify({ formato: 1, eventos: hist.filter((e) => TIPOS_DE_CONFIG.has(e.tipo)) }));
     const dias = new Set(hist.filter((e) => !TIPOS_DE_CONFIG.has(e.tipo)).map((e) => e.dia));

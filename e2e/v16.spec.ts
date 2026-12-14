@@ -79,11 +79,12 @@ test.describe('v1.6: abdômen de 15 min no máximo e sem Exercícios matinais', 
     expect(arquivos).toBe(1);
   });
 
-  test('V16-H4 Regras: a penalidade de cardio não cita mais Exercícios matinais', async ({ page }) => {
+  test('V16-H4 Regras: a penalidade não cita mais Exercícios matinais', async ({ page }) => {
     await abrirReal(page, '2026-12-10 08:00', 'ajustes');
     await fecharPainel(page);
     await page.getByRole('button', { name: /Regras do Hard Mode/ }).click();
-    await expect(page.getByText(/se falhou Treino de força, Treino de abdômen/)).toBeVisible();
+    // v1.7: o texto da cardio extra deu lugar ao sorteio de penalidades; a regra "não cita Exercícios matinais" continua valendo
+    await expect(page.getByText(/sorteia uma Missão de Penalidade/)).toBeVisible();
     await expect(page.getByText(/Exercícios matinais/)).toHaveCount(0);
   });
 });

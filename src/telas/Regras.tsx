@@ -30,14 +30,14 @@ export function Regras() {
           <li>O XP total nunca fica abaixo de zero, mas nível e rank podem descer.</li>
         </ol>
       </SistemaPanel>
-      <SistemaPanel title="Dia cumprido e sequência">
+      <SistemaPanel plain title="Dia cumprido e sequência">
         <ol class="a-regras">
           <li>Dia cumprido: todas as missões programadas, com ou sem banco, ou um passe de descanso.</li>
           <li>Missão Diária completa, sem banco: +{r.missaoDiaria.base} XP + {r.missaoDiaria.porDiaDeSequencia} por dia de sequência, até {r.missaoDiaria.teto}.</li>
           <li>O dia vira às {e.viradaDe(somaDias(e.hoje, 1))} (fuso de Cuiabá). Recolher até 00:30 e estudo depois da meia-noite contam para o dia que termina.</li>
         </ol>
       </SistemaPanel>
-      <SistemaPanel title="XP">
+      <SistemaPanel plain title="XP">
         <ol class="a-regras">
           <li>Por esforço: leve {r.xpBase.leve}, médio {r.xpBase.medio}, pesado {r.xpBase.pesado}. Cronômetro rende proporcional até a meta; o parcial nunca vale zero.</li>
           <li>Excedente: XP cheio até +50% da meta, metade até +100%, um quarto acima disso.</li>
@@ -46,7 +46,7 @@ export function Regras() {
           <li>Ranks: {r.ranks.map((x) => `${x.rank} ${x.xp.toLocaleString('pt-BR')}`).join(' · ')}.</li>
         </ol>
       </SistemaPanel>
-      <SistemaPanel title="Banco de horas e passes">
+      <SistemaPanel plain title="Banco de horas e passes">
         <ol class="a-regras">
           <li>O excedente de cada missão vira saldo daquela missão no dia seguinte e vence em {r.banco.validadeDias} dias.</li>
           <li>Compensar com banco cobre até {r.banco.coberturaMaxima * 100}% da meta do dia. Mantém a sequência, sem bônus diário.</li>
@@ -54,7 +54,7 @@ export function Regras() {
           <li>Cronômetro: um por vez, sobrevive ao app fechado, teto de {r.cronometro.tetoPorTrechoMin / 60} h por trecho.</li>
         </ol>
       </SistemaPanel>
-      <SistemaPanel title="Bônus, atributos e títulos">
+      <SistemaPanel plain title="Bônus, atributos e títulos">
         <ol class="a-regras">
           <li>Missões bônus: {BONUS_POR_DIA} por dia, em rodízio, {BONUS_XP} XP cada, no atributo ligado. Opcionais: não contam para a Missão Diária, a sequência nem a penalidade. As de minutos se cumprem sozinhas pelo cronômetro.</li>
           <li>Cada nível acima do 1 dá {PONTOS_POR_NIVEL} pontos de atributo para distribuir no Perfil.</li>

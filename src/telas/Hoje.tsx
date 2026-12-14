@@ -77,7 +77,7 @@ function Bonus({ d, leitura }: { d: DiaDerivado; leitura: boolean }) {
       <div class="a-secao">
         <h2 id="h-bonus" class="t-label g-muted">Missões bônus · {feitas}/{d.bonus.length}{d.xpExtras ? ` · ${fmtXp(d.xpExtras)}` : ''}</h2>
       </div>
-      <ul class="a-bonus">
+      <ul class="a-bonus" data-leitura={leitura ? 'true' : 'false'}>
         {d.bonus.map((b) => (
           <li key={b.def.id} data-feita={b.cumprida ? 'true' : 'false'}>
             <span class="a-bonus__icone" aria-hidden="true">{b.cumprida ? <Check size={18} /> : <Star size={18} />}</span>
@@ -205,7 +205,10 @@ export function Hoje({ dia: param }: { dia?: string }) {
       )}
 
       <section aria-labelledby="h-missoes" class="g-stack">
-        <h2 id="h-missoes" class="g-sr">Missões do dia</h2>
+        <div class="a-secao" style={{ marginTop: 'var(--s-1)' }}>
+          <h2 id="h-missoes" class="t-label g-muted">Missões do dia</h2>
+          <span class="t-xs g-muted g-num" aria-hidden="true">{d.cumpridas} de {d.programadas}</span>
+        </div>
         {ordenadas.map((m) => (
           <TaskRow key={m.id} {...propsTaskRow(e, m, dia, leitura)}
             onOpen={() => abrir({ tipo: 'opcoes', missao: m.id, dia })}

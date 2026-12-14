@@ -28,17 +28,23 @@ export function DayHeader({ dia, total, semana, semanas, data, progresso, cumpri
           {onSettings && <button type="button" class="g-btn g-btn--ghost g-btn--icon" aria-label="Ajustes" onClick={onSettings} style={{ color: 'var(--c-text-muted)' }}><Settings size={20} aria-hidden="true" /></button>}
         </div>
       </div>
-      <div class="g-dayhead">
-        <div>
-          <h1 class="t-display" style={{ margin: 0 }}>
-            <span class="g-sr">Dia {dia} de {total}</span>
-            <span aria-hidden="true">Dia {dia}<span class="g-muted" style={{ fontWeight: 600, fontSize: '0.5em' }}>/{total}</span></span>
-          </h1>
-          <div class="g-dayhead__week t-sm"><span class="g-num">Semana {semana}/{semanas}</span></div>
+      <div class="g-hero">
+        <div class="g-dayhead">
+          <div>
+            <span class="t-label" style={{ color: 'var(--c-accent-strong)' }} aria-hidden="true">Missão diária</span>
+            <h1 class="t-display" style={{ margin: '2px 0 0' }}>
+              <span class="g-sr">Dia {dia} de {total}</span>
+              <span aria-hidden="true">Dia {dia}<span class="g-muted" style={{ fontWeight: 600, fontSize: '0.42em', letterSpacing: '-0.01em', marginLeft: 2 }}>/{total}</span></span>
+            </h1>
+          </div>
+          <ProgressRing value={progresso} size={84} stroke={8} label={`${cumpridas} de ${programadas} missões cumpridas`}>
+            <span class="g-num g-ring__count">{cumpridas}<span class="g-muted">/{programadas}</span></span>
+          </ProgressRing>
         </div>
-        <ProgressRing value={progresso} label={`${cumpridas} de ${programadas} missões cumpridas`}>
-          <span class="g-num" style={{ fontWeight: 700 }}>{cumpridas}<span class="g-muted" style={{ fontWeight: 500 }}>/{programadas}</span></span>
-        </ProgressRing>
+        <div class="g-hero__meta">
+          <span class="g-chip g-dayhead__week"><span class="g-num">Semana {semana}/{semanas}</span></span>
+          <span class="g-chip" aria-hidden="true">{Math.round(progresso * 100)}% do dia</span>
+        </div>
       </div>
     </header>
   );
