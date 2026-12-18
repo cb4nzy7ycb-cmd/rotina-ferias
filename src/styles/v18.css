@@ -1,0 +1,275 @@
+/* Gradus v1.8 (18/12/2026): passada da Unslop, modo ousado, na paleta de sempre (preto, carmim, off-white).
+   Direção: o painel do Sistema de Solo Leveling lido de madrugada, com cara de caderno de treino.
+   Cromo quieto (superfícies chapadas, filete de 1 px, pesos até 600, nada brilha); a cor fica em dois momentos,
+   o anel e a trilha do programa no cartão do dia, e o gráfico da semana. Assinatura: o colchete do Sistema
+   nos rótulos de seção. Esta camada vem por último e sobrepõe ui.css e app.css; os nomes de classe não mudam.
+   Unslop: Damir Sokolovsky (@heydamir), CC BY 4.0. Geist e Geist Mono: Vercel, SIL Open Font License (fontes/LICENSE-Geist.txt). */
+
+@font-face {
+  font-family: 'Geist'; font-style: normal; font-display: swap; font-weight: 100 900;
+  src: url('./fontes/geist-latin-wght-normal.woff2') format('woff2-variations');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Geist Mono'; font-style: normal; font-display: swap; font-weight: 100 900;
+  src: url('./fontes/geist-mono-latin-wght-normal.woff2') format('woff2-variations');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+  /* filete de 1 px: texto principal a 8% */
+  --v-hair: rgba(245, 242, 237, .08);
+  --v-hair-2: rgba(245, 242, 237, .12);
+  --v-press: .98;
+}
+
+/* ---------- 2. Cor: fundo chapado, sem manchas de carmim ---------- */
+body { background: var(--c-bg); font-feature-settings: "ss01", "tnum" 0; }
+::selection { background: var(--c-accent); color: var(--c-on-accent); }
+
+/* ---------- 5. Tipo: rótulos em caixa normal, mono 12, colchete do Sistema ---------- */
+.t-label { font-family: var(--font-mono); font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0; text-transform: none; }
+.t-xl { letter-spacing: -0.02em; }
+.t-display { letter-spacing: -0.04em; }
+h2.t-label { gap: 6px; color: var(--c-text-muted); }
+h2.t-label::before { content: "["; content: "[" / ""; width: auto; height: auto; background: none; border-radius: 0; color: var(--c-accent-strong); }
+h2.t-label::after { content: "]"; content: "]" / ""; color: var(--c-accent-strong); }
+.g-sistema h2.t-label::after, .g-sr::after { display: none; }
+/* o painel [ SISTEMA ] fica como foi decidido: maiúsculas espaçadas */
+.g-sistema__head .t-label { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; font-weight: 600; }
+
+.g-date { font-family: var(--font-mono); font-size: 13px; line-height: 16px; color: var(--c-text-muted); }
+.g-kicker { font-family: var(--font-mono); font-size: 12px; line-height: 16px; color: var(--c-text-muted); display: inline-flex; gap: 6px; }
+.g-kicker::before { content: "["; content: "[" / ""; color: var(--c-accent-strong); }
+.g-kicker::after { content: "]"; content: "]" / ""; color: var(--c-accent-strong); }
+
+/* ---------- 1. Espaço e superfícies: cartões chapados com filete ---------- */
+.g-card, .g-stat, .g-task, .a-bonus li, .a-avulsa, .a-titulos li, .a-weeknav, .g-strip, .a-banner, .a-resumo-xp {
+  background: var(--c-surface); border: 1px solid var(--v-hair); box-shadow: none;
+}
+.g-card { border-radius: var(--r-lg); padding: var(--s-4); }
+.g-stat { border-radius: var(--r-lg); padding: var(--s-4); gap: var(--s-1); }
+.g-stat__value { font-size: 28px; line-height: 32px; font-weight: 500; letter-spacing: -0.02em; }
+.g-stat__label { font-size: 13px; line-height: 18px; font-weight: 400; }
+
+/* ---------- Botões ---------- */
+.g-btn { font-weight: 500; letter-spacing: 0; border-radius: var(--r-md);
+  transition: background-color var(--m-fast) var(--m-ease), border-color var(--m-fast) var(--m-ease), color var(--m-fast) var(--m-ease), transform var(--m-fast) var(--m-ease); }
+.g-btn:active:not(:disabled) { transform: scale(var(--v-press)); }
+.g-btn--primary { background: var(--c-accent); border-color: transparent; box-shadow: inset 0 1px 0 rgba(245, 242, 237, .12); }
+.g-btn--primary:active:not(:disabled) { background: var(--c-accent-pressed); box-shadow: none; }
+.g-btn--secondary { background: var(--c-surface-2); border-color: var(--v-hair); box-shadow: inset 0 1px 0 rgba(245, 242, 237, .05); }
+.g-btn--ghost { color: var(--c-text); }
+.g-btn--ghost svg { color: var(--c-text-muted); }
+.g-btn--ghost:active:not(:disabled) { background: var(--c-surface-2); }
+.g-btn--lg { border-radius: var(--r-md); }
+.g-btn--icon { border-radius: var(--r-pill); }
+
+/* ---------- O cartão do dia: o momento da tela ---------- */
+.g-hero {
+  background: var(--c-surface); border: 1px solid var(--v-hair); box-shadow: none;
+  border-radius: var(--r-xl); padding: var(--s-5) var(--s-5) var(--s-4);
+  display: flex; flex-direction: column; gap: var(--s-3);
+}
+.g-hero__top { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); }
+.g-hero__week { font-family: var(--font-mono); font-size: 12px; line-height: 16px; color: var(--c-text-muted); }
+.g-dayhead { gap: var(--s-3); }
+.g-hero__num {
+  margin: 0; font-size: var(--t-display-size); line-height: var(--t-display-line); font-weight: var(--t-display-weight);
+  letter-spacing: -0.045em; font-variant-numeric: tabular-nums; display: flex; align-items: baseline;
+}
+.g-hero__num > span[aria-hidden] { display: inline-flex; align-items: baseline; }
+.g-hero__dia { font-size: 16px; line-height: 1; font-weight: 400; letter-spacing: 0; color: var(--c-text-muted); margin-right: 10px; align-self: center; }
+.g-hero__total { font-family: var(--font-mono); font-size: 18px; line-height: 1; font-weight: 400; letter-spacing: 0; color: var(--c-text-muted); margin-left: 4px; }
+
+/* anel: traço único em carmim, sem degradê nem brilho */
+.g-ring__track { stroke: rgba(245, 242, 237, .07); }
+.g-ring__fill { stroke: var(--c-accent-strong); }
+.g-ring[data-complete="true"] .g-ring__fill { stroke: var(--c-success); }
+.g-ring__count { font-family: var(--font-mono); font-size: 22px; font-weight: 500; letter-spacing: -0.02em; }
+.g-ring__count .g-muted { font-size: 14px; font-weight: 400; }
+
+/* trilha do programa: um traço por dia, semanas separadas, hoje mais alto em carmim */
+.g-trilha { display: flex; align-items: flex-end; gap: 1px; height: 22px; margin-top: var(--s-1); }
+.g-trilha i { flex: 1 1 0; min-width: 1px; height: 12px; border-radius: 1px; background: rgba(245, 242, 237, .09); display: block; }
+.g-trilha i:nth-child(7n + 1):not(:first-child) { margin-left: 3px; }
+.g-trilha i[data-e="cumprido"] { background: var(--c-text); opacity: .85; }
+.g-trilha i[data-e="passe"] { background: var(--c-text); opacity: .35; }
+.g-trilha i[data-e="falho"] { background: var(--c-danger); opacity: .7; }
+.g-trilha i[data-e="hoje"] { background: var(--c-accent-strong); height: 22px; }
+.g-trilha i[data-sel="true"] { height: 22px; opacity: 1; }
+
+/* ---------- Faixa da semana: seleção em off-white, hoje com ponto carmim ---------- */
+.a-weeknav { border-radius: var(--r-lg); }
+.a-weeknav .g-strip { background: transparent; border: 0; }
+.g-strip__day { border-radius: var(--r-md); min-height: 56px; transition: background-color var(--m-fast) var(--m-ease); }
+.g-strip__dow { font-family: var(--font-mono); font-size: 11px; line-height: 14px; font-weight: 400; letter-spacing: 0; text-transform: none; }
+.g-strip__num { font-size: 17px; font-weight: 500; letter-spacing: -0.01em; }
+.g-strip__day[aria-current="date"] { border-color: transparent; }
+.g-strip__day[aria-pressed="true"] { background: var(--c-text); border-color: transparent; box-shadow: none; }
+.g-strip__day[aria-pressed="true"] .g-strip__dow { color: var(--c-bg); opacity: .7; }
+.g-strip__day[aria-pressed="true"] .g-strip__num { color: var(--c-bg); }
+.g-strip__day[aria-pressed="true"] .s-success,
+.g-strip__day[aria-pressed="true"] .s-danger,
+.g-strip__day[aria-pressed="true"] .g-muted { color: var(--c-bg); }
+.g-strip__day[aria-pressed="true"] .g-strip__mark i { background: var(--c-accent) !important; }
+
+/* ---------- Topo: selos quietos ---------- */
+.g-tag { font-family: var(--font-mono); font-size: 11px; font-weight: 500; letter-spacing: .02em; text-transform: none; height: 24px;
+  background: transparent; color: var(--c-text-muted); border: 1px solid var(--v-hair-2); border-radius: var(--r-sm); }
+.g-tag--accent { background: transparent; color: var(--c-text-muted); border-color: var(--v-hair-2); }
+.g-streak { height: 28px; font-weight: 500; font-size: 13px; background: transparent; border: 1px solid var(--v-hair-2); color: var(--c-text-muted); }
+.g-streak[data-state="ativa"] { color: var(--c-text); background: transparent; border-color: var(--v-hair-2); }
+.g-streak[data-state="ativa"] svg { color: var(--c-accent-strong); }
+.g-streak[data-state="risco"] { background: transparent; border-color: rgba(232, 163, 61, .45); }
+
+/* ---------- 3 e 7. Linha de missão ---------- */
+.g-task { border-radius: var(--r-lg); padding: var(--s-3) var(--s-3) var(--s-4) var(--s-3); column-gap: var(--s-3); grid-template-columns: 40px 1fr auto;
+  transition: background-color var(--m-base) var(--m-ease), border-color var(--m-base) var(--m-ease); }
+.g-task__icon { width: 40px; height: 40px; border-radius: var(--r-md); background: var(--c-surface-2); box-shadow: none; color: var(--c-text-muted); }
+.g-task__title { font-weight: 500; letter-spacing: 0; }
+.g-task__body { gap: 2px; }
+.g-task__meta { font-size: 13px; line-height: 18px; }
+.g-task__status { font-size: 13px; font-weight: 500; }
+.g-task__tag { height: 20px; padding: 0 6px; border-radius: var(--r-sm); font-family: var(--font-mono); font-size: 11px; font-weight: 500; letter-spacing: 0;
+  color: var(--c-warning); background: transparent; border: 1px solid rgba(232, 163, 61, .4); }
+.g-task__bar { left: var(--s-3); right: var(--s-3); bottom: 6px; }
+.g-task .g-bar { background: rgba(245, 242, 237, .05); }
+
+.g-task[data-status="andamento"] { background: var(--c-accent-muted); border-color: rgba(232, 80, 92, .45); box-shadow: none; }
+.g-task[data-status="andamento"] .g-task__icon { color: var(--c-accent-strong); background: rgba(11, 11, 11, .55); box-shadow: none; }
+.g-task[data-status="cumprida"], .g-task[data-status="banco"] { border-color: var(--v-hair); }
+.g-task[data-status="cumprida"] .g-task__icon, .g-task[data-status="banco"] .g-task__icon { color: var(--c-success); background: var(--c-surface-2); box-shadow: none; }
+.g-task[data-status="perdida"] .g-task__icon { color: var(--c-danger); background: var(--c-surface-2); box-shadow: none; }
+.g-task[data-status="dispensada"], .g-task[data-status="futura"] { background: transparent; border: 1px dashed var(--v-hair-2); }
+.g-task[data-status="dispensada"] .g-task__title { color: var(--c-text-muted); }
+.g-task[data-status="penalidade"] { background: var(--c-surface); border-color: rgba(232, 163, 61, .4); }
+.g-task[data-status="penalidade"] .g-task__icon { color: var(--c-warning); background: var(--c-surface-2); box-shadow: none; }
+
+/* play: neutro; só o que está rodando ganha o carmim */
+.g-task .g-btn--icon.g-btn--secondary,
+.g-task[data-status="afazer"] .g-btn--icon.g-btn--secondary,
+.g-task[data-status="penalidade"] .g-btn--icon.g-btn--secondary { color: var(--c-text); background: var(--c-surface-2); border-color: var(--v-hair); box-shadow: none; }
+.g-task[data-status="penalidade"] .g-btn--icon.g-btn--secondary { color: var(--c-warning); }
+
+.g-effort i { background: rgba(245, 242, 237, .14); }
+.g-effort i[data-on="true"] { background: var(--c-text-muted); }
+
+/* barras: cor chapada */
+.g-bar { background: rgba(245, 242, 237, .07); }
+.g-bar__fill { background: var(--c-accent-strong); }
+.g-bar__fill--success { background: var(--c-success); opacity: .85; }
+.g-bar__fill--neutral { background: var(--c-text); opacity: .55; }
+.g-bar__over { background: var(--c-success); opacity: .4; }
+.g-task[data-status="perdida"] .g-bar__fill { background: var(--c-danger); opacity: .5; }
+
+/* ---------- Cronômetro em curso ---------- */
+.g-live { background: rgba(28, 26, 24, .94); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+  border: 1px solid rgba(232, 80, 92, .4); border-radius: var(--r-xl); box-shadow: 0 16px 40px rgba(0, 0, 0, .55); }
+.g-live__time { font-family: var(--font-mono); font-size: 24px; font-weight: 500; letter-spacing: -0.02em; }
+.g-live__dot { box-shadow: none; animation-duration: 2s; }
+
+/* ---------- XP do dia, faixas, bônus e avulsas ---------- */
+.a-resumo-xp { border-radius: var(--r-lg); background: var(--c-surface); padding: var(--s-3) var(--s-4); }
+.a-resumo-xp > span:first-child { font-family: var(--font-mono); font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none; }
+.a-resumo-xp strong { font-family: var(--font-mono); color: var(--c-text); font-weight: 500; font-size: var(--t-base-size); }
+.a-banner { border-radius: var(--r-lg); background: transparent; border-style: dashed; border-color: var(--v-hair-2); font-size: 14px; line-height: 20px; padding-block: var(--s-3); }
+
+.a-bonus li { border-radius: var(--r-lg); grid-template-columns: 40px 1fr auto; }
+.a-bonus li[data-feita="true"] { border-color: var(--v-hair); }
+.a-bonus__icone { width: 40px; height: 40px; border-radius: var(--r-md); color: var(--c-text-muted); background: var(--c-surface-2); }
+.a-bonus li[data-feita="true"] .a-bonus__icone { color: var(--c-success); background: var(--c-surface-2); }
+.a-bonus__txt { font-weight: 500; letter-spacing: 0; }
+.a-bonus__txt small { font-size: 13px; }
+
+.a-avulsa { border-radius: var(--r-lg); grid-template-columns: 40px 1fr auto; }
+.a-avulsa[data-feita="true"] { border-color: var(--v-hair); }
+.a-avulsa[data-ativa="true"] { background: var(--c-accent-muted); border-color: rgba(232, 80, 92, .45); }
+.a-avulsa__icone { width: 40px; height: 40px; border-radius: var(--r-md); background: var(--c-surface-2); }
+.a-avulsa[data-feita="true"] .a-avulsa__icone { background: var(--c-surface-2); }
+.a-avulsa__titulo { font-weight: 500; letter-spacing: 0; }
+.a-avulsa__meta { font-size: 13px; }
+
+/* ---------- Painel do Sistema: cantos mantidos, sem halo nem mancha ---------- */
+.g-sistema {
+  background: repeating-linear-gradient(0deg, rgba(245, 242, 237, .012) 0 1px, transparent 1px 3px), var(--c-surface-2);
+  box-shadow: var(--sh-sistema);
+}
+.g-sistema[data-tone="warning"] { background: repeating-linear-gradient(0deg, rgba(245, 242, 237, .012) 0 1px, transparent 1px 3px), var(--c-surface-2); box-shadow: 0 0 0 1px rgba(232, 163, 61, .6); }
+.g-sistema[data-variant="plain"] { background: var(--c-surface); border-color: var(--v-hair); border-radius: var(--r-lg); box-shadow: none; }
+.g-sistema__title { font-weight: 600; letter-spacing: -0.01em; }
+.g-sistema__list li { border-bottom-color: var(--v-hair); }
+.g-sistema__reward { font-size: 13px; }
+
+/* ---------- Perfil: rank, atributos, números ---------- */
+.g-rank { font-weight: 600; }
+.g-rank[data-rank="S"] .g-rank__shape, .g-rank[data-rank="A"] .g-rank__shape { filter: none; }
+.g-rank--lg .g-rank__shape { fill: var(--c-accent-muted); }
+.g-rank span { text-shadow: none; }
+.g-attr > svg { background: var(--c-surface-2); }
+.g-attr__name { font-weight: 500; }
+.g-attr__val { font-weight: 500; }
+.g-attr__gain { font-weight: 500; }
+.a-totais__icone, .a-avulsa__icone { background: var(--c-surface-2); box-shadow: none; }
+.a-totais__nome { font-weight: 500; }
+.a-totais__total { font-weight: 500; }
+
+.a-totais li + li { border-top-color: var(--v-hair); }
+.g-card.a-hist li > span:first-child { font-weight: 500; }
+.g-card.a-hist li > .g-num { font-weight: 500; }
+.a-hist li { border-bottom-color: var(--v-hair); }
+.a-ficha li { border-bottom-color: var(--v-hair); }
+.a-ficha__txt { font-weight: 500; }
+.a-ficha__dose { font-weight: 500; }
+.a-ficha__n { font-weight: 500; }
+.a-titulos li { border-radius: var(--r-lg); }
+.a-titulos li[data-equipado="true"] { border-color: rgba(232, 80, 92, .5); }
+.a-titulo-equipado { font-weight: 500; letter-spacing: 0; }
+
+/* ---------- Listas, folhas e modais ---------- */
+.g-list__item { font-weight: 500; border-bottom-color: var(--v-hair); }
+.g-list__item > span:first-child, .g-list__item > svg:first-child { background: var(--c-surface-3); }
+.g-sheet { background: var(--c-surface-2); border-color: var(--v-hair-2); border-radius: var(--r-xl) var(--r-xl) 0 0; }
+.g-modal { background: var(--c-surface-2); border-color: var(--v-hair-2); border-radius: var(--r-xl); }
+.g-toast { background: rgba(28, 26, 24, .94); border-color: var(--v-hair-2); font-weight: 500; }
+.g-toast__xp { font-weight: 500; }
+
+/* ---------- Formulários ---------- */
+.g-field__label { font-weight: 500; }
+.g-input { border-radius: var(--r-md); box-shadow: none; }
+.g-input--center, .g-stepper output { font-family: var(--font-mono); font-weight: 500; }
+.a-desafio { font-weight: 500; }
+.g-seg { border-color: var(--v-hair); }
+.g-seg button { font-weight: 500; }
+.g-seg button[aria-checked="true"] { background: var(--c-text); color: var(--c-bg); box-shadow: none; }
+.g-weekdays button { font-weight: 500; border-color: var(--v-hair-2); }
+.g-weekdays button[aria-pressed="true"] { background: var(--c-text); color: var(--c-bg); border-color: transparent; }
+.a-chips button { font-weight: 500; box-shadow: none; border-color: var(--v-hair-2); }
+.a-chips button[aria-pressed="true"], .a-chips button[aria-checked="true"] { background: var(--c-text); color: var(--c-bg); border-color: transparent; }
+.a-grid-attr button { font-weight: 500; border-color: var(--v-hair-2); }
+.a-grid-attr button[aria-checked="true"] { background: var(--c-text); color: var(--c-bg); border-color: transparent; }
+.g-hold__fill { filter: none; }
+.g-hold { background: var(--c-surface-2); box-shadow: 0 10px 30px rgba(0, 0, 0, .4); }
+.g-hold[data-state="done"] { box-shadow: none; }
+
+/* ---------- Barra de abas ---------- */
+.g-tabbar { background: rgba(11, 11, 11, .94); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); border-top: 1px solid var(--v-hair); }
+.g-tabbar a, .g-tabbar button { font-size: 11px; font-weight: 500; letter-spacing: 0; }
+.g-tabbar button svg { background: none; width: 24px; height: 24px; padding: 0; }
+.g-tabbar [aria-current="page"] { color: var(--c-text); }
+.g-tabbar [aria-current="page"] svg { background: none; color: var(--c-accent-strong); }
+
+/* ---------- 8. Gráficos: a semana atual em carmim, o resto neutro ---------- */
+.g-chart__bar { fill: var(--c-text); opacity: .55; }
+.g-chart__bar--atual { fill: var(--c-accent-strong); opacity: 1; }
+.g-chart__bar--extra { fill: var(--c-text-muted); opacity: .35; }
+.g-chart__axis { font-family: var(--font-mono); font-size: 10px; }
+.g-chart__grid { stroke: rgba(245, 242, 237, .06); }
+
+/* ---------- 9. Movimento: uma curva, só cor, opacidade e transformação ---------- */
+.g-ring__fill { transition: stroke-dashoffset var(--m-slow) var(--m-ease); }
+.g-bar__fill { transition: width var(--m-slow) var(--m-ease); }
+
+@media (min-width: 900px) {
+  .g-screen { background: transparent; border-color: var(--v-hair); }
+}

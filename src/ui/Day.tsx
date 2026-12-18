@@ -1,4 +1,4 @@
-import { Flame, Check, X, Ticket, Settings } from 'lucide-preact';
+import { Flame, Check, X, Ticket, Settings, Stethoscope } from 'lucide-preact';
 import { ProgressRing } from './Progress';
 
 export type StreakState = 'ativa' | 'risco' | 'perdida';
@@ -12,39 +12,51 @@ export function StreakBadge({ dias, state, size = 18 }: { dias: number; state: S
   );
 }
 
-export function DayHeader({ dia, total, semana, semanas, data, progresso, cumpridas, programadas, sequencia, hardMode, passe, onSettings }: {
+export function DayHeader({ dia, total, semana, semanas, data, progresso, cumpridas, programadas, sequencia, hardMode, passe, dispensa, trilha, trilhaSel, onSettings }: {
   dia: number; total: number; semana: number; semanas: number; data: string;
   progresso: number; cumpridas: number; programadas: number;
-  sequencia: { dias: number; state: StreakState }; hardMode?: boolean; passe?: boolean; onSettings?: () => void;
+  sequencia: { dias: number; state: StreakState }; hardMode?: boolean; passe?: boolean;
+  /** v1.8: dispensa médica no dia mostrado. */
+  dispensa?: boolean;
+  /** v1.8: estado de cada dia do programa, em ordem, para a trilha do cartão. */
+  trilha?: DiaEstado[];
+  /** Índice do dia mostrado na trilha (dia passado aberto em leitura). */
+  trilhaSel?: number;
+  onSettings?: () => void;
 }) {
+  const feitos = trilha?.filter((x) => x === 'cumprido' || x === 'passe').length ?? 0;
+  const falhos = trilha?.filter((x) => x === 'falho').length ?? 0;
   return (
     <header class="g-stack" style={{ gap: 'var(--s-3)' }}>
       <div class="g-row" style={{ justifyContent: 'space-between' }}>
-        <span class="t-label g-muted">{data}</span>
+        <span class="g-date">{data}</span>
         <div class="g-row">
-          {hardMode && <span class="g-tag g-tag--accent" title="Hard Mode ativo">Hard</span>}
+          {hardMode && <span class="g-tag" title="Hard Mode ativo">Hard</span>}
           {passe && <span class="g-tag"><Ticket size={12} aria-hidden="true" />Passe</span>}
+          {dispensa && <span class="g-tag"><Stethoscope size={12} aria-hidden="true" />Dispensa</span>}
           <StreakBadge {...sequencia} />
           {onSettings && <button type="button" class="g-btn g-btn--ghost g-btn--icon" aria-label="Ajustes" onClick={onSettings} style={{ color: 'var(--c-text-muted)' }}><Settings size={20} aria-hidden="true" /></button>}
         </div>
       </div>
       <div class="g-hero">
+        <div class="g-hero__top">
+          <span class="g-kicker" aria-hidden="true">Missão diária</span>
+          <span class="g-hero__week g-num">Semana {semana} de {semanas}</span>
+        </div>
         <div class="g-dayhead">
-          <div>
-            <span class="t-label" style={{ color: 'var(--c-accent-strong)' }} aria-hidden="true">Missão diária</span>
-            <h1 class="t-display" style={{ margin: '2px 0 0' }}>
-              <span class="g-sr">Dia {dia} de {total}</span>
-              <span aria-hidden="true">Dia {dia}<span class="g-muted" style={{ fontWeight: 600, fontSize: '0.42em', letterSpacing: '-0.01em', marginLeft: 2 }}>/{total}</span></span>
-            </h1>
-          </div>
-          <ProgressRing value={progresso} size={84} stroke={8} label={`${cumpridas} de ${programadas} missões cumpridas`}>
+          <h1 class="g-hero__num">
+            <span class="g-sr">Dia {dia} de {total}</span>
+            <span aria-hidden="true"><span class="g-hero__dia">Dia</span>{dia}<span class="g-hero__total">/{total}</span></span>
+          </h1>
+          <ProgressRing value={progresso} size={92} stroke={6} label={`${cumpridas} de ${programadas} missões cumpridas`}>
             <span class="g-num g-ring__count">{cumpridas}<span class="g-muted">/{programadas}</span></span>
           </ProgressRing>
         </div>
-        <div class="g-hero__meta">
-          <span class="g-chip g-dayhead__week"><span class="g-num">Semana {semana}/{semanas}</span></span>
-          <span class="g-chip" aria-hidden="true">{Math.round(progresso * 100)}% do dia</span>
-        </div>
+        {trilha && trilha.length > 0 && (
+          <div class="g-trilha" role="img" aria-label={`Trilha do programa: ${feitos} ${feitos === 1 ? 'dia cumprido' : 'dias cumpridos'}, ${falhos} ${falhos === 1 ? 'não cumprido' : 'não cumpridos'}, dia ${dia} de ${total}`}>
+            {trilha.map((x, i) => <i key={i} data-e={x} data-sel={i === trilhaSel && x !== 'hoje' ? 'true' : undefined} />)}
+          </div>
+        )}
       </div>
     </header>
   );

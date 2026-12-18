@@ -187,7 +187,8 @@ export function Hoje({ dia: param }: { dia?: string }) {
     <div class="g-stack" style={{ gap: 'var(--s-4)' }}>
       <DayHeader dia={d.n} total={e.totalDias} semana={d.semana} semanas={e.totalSemanas} data={dataCurta(dia)}
         progresso={d.programadas ? d.cumpridas / d.programadas : 0} cumpridas={d.cumpridas} programadas={d.programadas}
-        sequencia={{ dias: e.sequencia.atual, state: e.sequencia.estado }} hardMode passe={!!d.passe}
+        sequencia={{ dias: e.sequencia.atual, state: e.sequencia.estado }} hardMode passe={!!d.passe} dispensa={!!d.dispensa}
+        trilha={Array.from({ length: e.totalDias }, (_, i) => estadoNoStrip(e, somaDias(e.programa.inicio, i)))} trilhaSel={d.n - 1}
         onSettings={() => ir('ajustes')} />
       <Semana e={e} dia={dia} />
 

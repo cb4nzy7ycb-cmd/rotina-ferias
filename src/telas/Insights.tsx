@@ -67,7 +67,7 @@ export function Insights() {
                       <span class="a-totais__total">{fmtMin(e.totaisMin[k] ?? 0)}</span>
                       <span class="a-totais__semana">{fmtMin(estaSemana[k] ?? 0)} na semana</span>
                     </span>
-                    <ProgressBar thin value={(e.totaisMin[k] ?? 0) / maior} label={`${def?.titulo ?? k}: ${fmtMin(e.totaisMin[k] ?? 0)}`} />
+                    <ProgressBar thin neutral value={(e.totaisMin[k] ?? 0) / maior} label={`${def?.titulo ?? k}: ${fmtMin(e.totaisMin[k] ?? 0)}`} />
                   </li>
                 );
               })}

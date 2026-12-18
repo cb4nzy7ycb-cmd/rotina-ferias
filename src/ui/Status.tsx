@@ -40,7 +40,7 @@ export function AttributeBar({ atributo, valor, max, ganho }: { atributo: Atribu
       <Icon size={18} aria-hidden="true" />
       <span class="g-attr__name">{nome}{ganho ? <span class="g-attr__gain">+{ganho} hoje</span> : null}</span>
       <span class="g-attr__val">{valor}</span>
-      <ProgressBar thin value={max ? valor / max : 0} label={`${nome}: ${valor}`} />
+      <ProgressBar thin neutral value={max ? valor / max : 0} label={`${nome}: ${valor}`} />
     </div>
   );
 }

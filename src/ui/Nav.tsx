@@ -36,19 +36,14 @@ export function WeekBars({ semanas, meta, titulo }: { semanas: { rotulo: string;
   return (
     <figure style={{ margin: 0 }}>
       <svg class="g-chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={titulo}>
-        <defs>
-          <linearGradient id="g-bar-grad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="var(--c-accent-strong)" />
-            <stop offset="1" stop-color="var(--c-accent)" />
-          </linearGradient>
-        </defs>
         {[0, max / 2, max].map((v) => <line key={`g${v}`} class="g-chart__grid" x1={pad.l} x2={W - pad.r} y1={y(v)} y2={y(v)} />)}
         {[0, max / 2, max].map((v) => <text key={v} class="g-chart__axis" x={0} y={y(v) + 4}>{Math.round(v)}h</text>)}
         {semanas.map((s, i) => {
           const w = Math.min(bw * 0.64, 40), x = pad.l + i * bw + (bw - w) / 2;
           return (
             <g key={s.rotulo}>
-              <path class="g-chart__bar" style={{ fill: 'url(#g-bar-grad)' }} d={topoRedondo(x, y(s.missao), w, y(0) - y(s.missao), s.avulsa > 0 ? 0 : 6)} />
+              {/* v1.8: só a semana atual leva o carmim; as anteriores ficam no neutro */}
+              <path class={`g-chart__bar${i === semanas.length - 1 ? ' g-chart__bar--atual' : ''}`} d={topoRedondo(x, y(s.missao), w, y(0) - y(s.missao), s.avulsa > 0 ? 0 : 6)} />
               {s.avulsa > 0 && <path class="g-chart__bar--extra" d={topoRedondo(x, y(s.missao + s.avulsa), w, y(s.missao) - y(s.missao + s.avulsa), 6)} />}
               <text class="g-chart__axis" x={x + w / 2} y={H - 4} text-anchor="middle">{s.rotulo}</text>
             </g>
@@ -57,8 +52,9 @@ export function WeekBars({ semanas, meta, titulo }: { semanas: { rotulo: string;
         <line class="g-chart__goal" x1={pad.l} x2={W - pad.r} y1={y(meta)} y2={y(meta)} />
       </svg>
       <figcaption class="g-legend" style={{ marginTop: 'var(--s-2)' }}>
-        <span><i style={{ background: 'var(--c-accent-strong)' }} />Missões</span>
-        <span><i style={{ background: 'var(--c-text-muted)' }} />Avulsas</span>
+        <span><i style={{ background: 'var(--c-accent-strong)' }} />Missões, semana atual</span>
+        {semanas.length > 1 && <span><i style={{ background: 'var(--c-text)', opacity: 0.55 }} />Semanas anteriores</span>}
+        <span><i style={{ background: 'var(--c-text-muted)', opacity: 0.35 }} />Avulsas</span>
         <span><i style={{ background: 'none', borderTop: '2px dashed var(--c-text-muted)', height: 0 }} />Meta</span>
       </figcaption>
       <table class="g-sr">

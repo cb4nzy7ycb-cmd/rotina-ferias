@@ -77,8 +77,8 @@ export function Perfil() {
       <section aria-labelledby="h-cal" class="g-stack">
         <h2 id="h-cal" class="t-label g-muted" style={{ margin: 0 }}>Calistenia</h2>
         <div class="g-card g-stack" style={{ gap: 'var(--s-2)' }}>
-          <p class="t-sm" style={{ margin: 0 }}><Dumbbell size={16} aria-hidden="true" style={{ verticalAlign: 'text-bottom' }} /> Nível <strong class="g-num">{e.calistenia.nivel}</strong> de {CALISTENIA.nivelMax}{e.calistenia.faltam ? ` · faltam ${e.calistenia.faltam} ponto(s) para o próximo` : ' · nível máximo'}</p>
-          <p class="t-xs g-muted" style={{ margin: 0 }}>{e.calistenia.sessoesAcademia} treino(s) na academia e {e.calistenia.sessoesCasa} em casa já contam. Cada treino de força cumprido vale 1 ponto; em casa, fácil +1 e pesado −2; {CALISTENIA.pontosPorNivel} pontos por nível.</p>
+          <p class="t-sm" style={{ margin: 0 }}><Dumbbell size={16} aria-hidden="true" style={{ verticalAlign: 'text-bottom' }} /> Nível <strong class="g-num">{e.calistenia.nivel}</strong> de {CALISTENIA.nivelMax}{e.calistenia.faltam ? ` · ${e.calistenia.faltam === 1 ? 'falta 1 ponto' : `faltam ${e.calistenia.faltam} pontos`} para o próximo` : ' · nível máximo'}</p>
+          <p class="t-xs g-muted" style={{ margin: 0 }}>{e.calistenia.sessoesAcademia} {e.calistenia.sessoesAcademia === 1 ? 'treino' : 'treinos'} na academia e {e.calistenia.sessoesCasa} em casa já contam. Cada treino de força cumprido vale 1 ponto; em casa, fácil +1 e pesado −2; {CALISTENIA.pontosPorNivel} pontos por nível.</p>
         </div>
       </section>
 

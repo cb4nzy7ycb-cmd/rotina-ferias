@@ -53,7 +53,7 @@ function SecaoSync() {
       // aparelho novo ou reinstalado: traz o histórico antes do primeiro envio, para não subir um resumo vazio
       try {
         const n = await restaurar();
-        if (n) setTeste({ ok: true, msg: `${r.msg} ${n} registro(s) trazidos do GitHub.` });
+        if (n) setTeste({ ok: true, msg: `${r.msg} ${n} ${n === 1 ? 'registro trazido' : 'registros trazidos'} do GitHub.` });
       } catch (err) {
         setTeste({ ok: false, msg: `Acesso ok, mas a leitura do histórico falhou: ${err instanceof Error ? err.message : String(err)}. Tente "Restaurar do GitHub".` });
         return;
@@ -65,7 +65,7 @@ function SecaoSync() {
   };
   return (
     <Secao id="h-sync" titulo="Sincronização com o GitHub">
-      <SyncIndicator state={s.estado} detalhe={s.estado === 'ok' && s.ultimo ? `último às ${horaLocal(s.ultimo, e.programa.tz)}` : s.detalhe ?? (s.pendentes ? `${s.pendentes} arquivo(s) na fila` : undefined)} />
+      <SyncIndicator state={s.estado} detalhe={s.estado === 'ok' && s.ultimo ? `último às ${horaLocal(s.ultimo, e.programa.tz)}` : s.detalhe ?? (s.pendentes ? `${s.pendentes} ${s.pendentes === 1 ? 'arquivo' : 'arquivos'} na fila` : undefined)} />
       {MODO.demo && <p class="t-sm g-muted" style={{ margin: 0 }}>Modo demonstração: dados fictícios, nada é enviado.</p>}
       <p class="t-xs g-muted" style={{ margin: 0 }}>
         Os dados ficam primeiro neste iPhone e são espelhados num repositório privado. O token fica só aqui e só é enviado ao api.github.com. Crie um token refinado com acesso apenas ao repositório de dados e a permissão Contents: leitura e escrita.
@@ -80,7 +80,7 @@ function SecaoSync() {
       <div class="g-row" style={{ flexWrap: 'wrap' }}>
         <Button variant="secondary" disabled={!temToken || s.estado === 'enviando'} onClick={() => void sincronizar()}><RefreshCw size={16} aria-hidden="true" />Sincronizar agora</Button>
         <Button variant="secondary" disabled={!temToken} onClick={async () => {
-          try { const n = await restaurar(); avisar({ texto: n ? `${n} registro(s) trazidos do GitHub` : 'Nada novo no GitHub' }); }
+          try { const n = await restaurar(); avisar({ texto: n ? `${n} ${n === 1 ? 'registro trazido' : 'registros trazidos'} do GitHub` : 'Nada novo no GitHub' }); }
           catch (err) { avisar({ texto: err instanceof Error ? err.message : 'Falhou', erro: true }); }
         }}><CloudDownload size={16} aria-hidden="true" />Restaurar do GitHub</Button>
       </div>
@@ -178,7 +178,7 @@ function SecaoDados() {
             tipo: 'confirmar', titulo: 'Importar registros?', acao: 'Importar',
             texto: `Os registros de ${f.name} serão unidos aos deste aparelho, sem duplicar e sem apagar nada.`,
             onSim: async () => {
-              try { const n = await importar(f); avisar({ texto: n ? `${n} registro(s) importados` : 'Nada novo no arquivo' }); }
+              try { const n = await importar(f); avisar({ texto: n ? `${n} ${n === 1 ? 'registro importado' : 'registros importados'}` : 'Nada novo no arquivo' }); }
               catch (err) { avisar({ texto: err instanceof Error ? err.message : 'Falhou', erro: true }); }
             },
           });
