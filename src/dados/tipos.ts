@@ -112,13 +112,16 @@ export type BonusConcluido = EventoBase<'bonus_concluido', { bonus: string }>;
 export type PontosDistribuidos = EventoBase<'pontos_distribuidos', { atributo: Atributo; qtd: number }>;
 export type TituloEquipado = EventoBase<'titulo_equipado', { titulo: string | null }>;
 
+/** v1.8: dispensa médica do dia. As missões físicas não cumpridas ficam dispensadas, sem falha, reposição nem XP. */
+export type DispensaMedica = EventoBase<'dispensa_medica', { motivo?: string }>;
+
 export type Evento =
   | ProgramaCriado | MissaoDefinida | MissaoArquivada
   | CronometroIniciado | CronometroParado | TempoManual | CheckIn
   | BancoUsado | PasseUsado | RecessoDefinido | RecessoEncerrado
   | TreinoRegistrado | SessaoCorrigida | Desfeito
   | BonusConcluido | PontosDistribuidos | TituloEquipado
-  | RepeticoesRegistradas;
+  | RepeticoesRegistradas | DispensaMedica;
 
 export type TipoEvento = Evento['tipo'];
 
@@ -159,6 +162,8 @@ export interface ResumoDia {
   diaDoPrograma: number;      // 1..91
   semana: number;             // 1..13
   status: 'cumprido' | 'cumprido_com_banco' | 'passe' | 'falhou' | 'em_andamento';
+  /** v1.8 */
+  dispensaMedica?: boolean;
   minutosPorMissao: Record<string, number>;   // só minutos reais, sem banco
   bancoUsado: Record<string, number>;
   checkins: Partial<Record<'despertar' | 'recolher', { hora: Hora; pct: number } | null>>;

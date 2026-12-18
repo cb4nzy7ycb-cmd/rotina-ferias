@@ -83,6 +83,20 @@ export const PENALIDADES: DefPenalidade[] = [
   { tipo: 'calistenia', titulo: '15 min de calistenia', minutos: 15, ref: 'forca', detalhe: 'No chão, sem cardio: flexões, prancha e agachamento em circuito.' },
 ];
 
+/**
+ * v1.8 (18/12/2026, recomendação do ortopedista): sai o +30 min de cardio; a calistenia só cai de segunda a sexta.
+ * Num dia com dispensa médica, penalidade física vira um bloco de estudo sorteado (PENALIDADES_ESTUDO).
+ */
+export const PENALIDADE_V18_DESDE = '2026-12-18';
+export const PENALIDADES_V18: DefPenalidade[] = PENALIDADES
+  .filter((p) => p.tipo !== 'cardio')
+  .map((p) => (p.tipo === 'calistenia'
+    ? { ...p, dias: [1, 2, 3, 4, 5], detalhe: 'No chão, sem cardio: flexões, prancha e agachamento em circuito. Só cai de segunda a sexta.' }
+    : p));
+export const PENALIDADES_ESTUDO: DefPenalidade[] = PENALIDADES.filter((p) => p.tipo === 'direito' || p.tipo === 'ingles' || p.tipo === 'leitura');
+/** v1.8: missões que a dispensa médica cobre. */
+export const MISSOES_FISICAS = new Set(['forca', 'abdomen', 'treino_b', 'matinais', 'cardio', 'cardio_forte']);
+
 export const CATEGORIAS: Record<CategoriaAvulsa, string> = {
   faculdade: 'Faculdade', pibic: 'PIBIC', legal_tech: 'Legal Tech', outra: 'Outra',
 };

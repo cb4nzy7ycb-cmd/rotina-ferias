@@ -98,6 +98,30 @@ export const MIGRACOES_V17: MissaoDefinida['p'][] = [
 ];
 const idV17 = (i: number) => `01M9V27ZG00000000000V17A${String(i).padStart(2, '0')}`;
 
+/**
+ * v1.8 (18/12/2026, recomendação do ortopedista): atividade física só de segunda a sexta, a partir de sexta, 18/12.
+ * - Treino de força (academia): segunda a sexta;
+ * - Treino A · Abdômen segue seg, qua e sex; Treino B · Panturrilha e antebraço passa a ter e qui;
+ * - Cardio leve: seg e qua; Cardio forte: sex (sai do sábado).
+ * Sábado fica com Despertar, Recolher, Direito, inglês e leitura. Ids com o tempo de 18/12/2026 04:00 UTC.
+ * Dispensa médica (evento 'dispensa_medica'): 16/12 e 17/12 já lançados, por ordem do ortopedista.
+ */
+export const V18_DESDE: DiaLogico = '2026-12-18';
+export const DISPENSAS_INICIAIS: DiaLogico[] = ['2026-12-16', '2026-12-17'];
+export const MIGRACOES_V18: MissaoDefinida['p'][] = [
+  { missao: 'forca', titulo: 'Treino de força', modo: 'cronometro', metaMin: 60,
+    dias: [1, 2, 3, 4, 5], esforco: 'pesado', atributo: 'forca', vigenteDe: V18_DESDE },
+  { missao: 'cardio', titulo: 'Cardio leve', modo: 'cronometro', metaMin: 30,
+    dias: [1, 3], esforco: 'medio', atributo: 'vigor', vigenteDe: V18_DESDE },
+  { missao: MISSAO_CARDIO_FORTE, titulo: 'Cardio forte', modo: 'cronometro', metaMin: 30,
+    dias: [5], esforco: 'pesado', atributo: 'vigor', vigenteDe: V18_DESDE },
+  { missao: MISSAO_TREINO_B, titulo: 'Treino B · Panturrilha e antebraço', modo: 'cronometro', metaMin: 15,
+    dias: [2, 4], esforco: 'pesado', atributo: 'forca', vigenteDe: V18_DESDE },
+];
+const TEMPO_V18 = '01MA3MX1G0';
+const idV18 = (i: number) => `${TEMPO_V18}0000000000V18A${String(i).padStart(2, '0')}`;
+const idDispensaInicial = (i: number) => `${TEMPO_V18}0000000000V18D${String(i).padStart(2, '0')}`;
+
 export function eventosMigracao(): Evento[] {
   return [
     ...MIGRACOES_V14.map((p, i): Evento => ({
@@ -116,6 +140,13 @@ export function eventosMigracao(): Evento[] {
       p: { missao: MISSAO_MATINAIS, vigenteDe: MATINAIS_SAI_DE } },
     ...MIGRACOES_V17.map((p, i): Evento => ({
       id: idV17(i + 1), tipo: 'missao_definida', em: 0, dia: V17_DESDE, v: 1, origem: 'seed', p,
+    })),
+    ...MIGRACOES_V18.map((p, i): Evento => ({
+      id: idV18(i + 1), tipo: 'missao_definida', em: 0, dia: V18_DESDE, v: 1, origem: 'seed', p,
+    })),
+    ...DISPENSAS_INICIAIS.map((dia, i): Evento => ({
+      id: idDispensaInicial(i + 1), tipo: 'dispensa_medica', em: 0, dia, v: 1, origem: 'seed',
+      p: { motivo: 'Ortopedista: repouso pelas dores no cotovelo e no tendão de Aquiles' },
     })),
   ];
 }

@@ -9,7 +9,7 @@ import { MISSAO_MATINAIS, TITULO_MATINAIS, MATINAIS_SAI_DE, eventosMigracao, eve
 import { ulid } from '../regras/ulid';
 import { somaDias } from '../regras/tempo';
 import { chaveAlvo, janelaCabeNoDia, viradaPermitida } from '../regras/derivar';
-import { REGRAS, MISSAO_PENALIDADE } from '../regras/constantes';
+import { REGRAS, MISSAO_PENALIDADE, MISSOES_FISICAS } from '../regras/constantes';
 import type { Sensacao } from '../regras/treinoCasa';
 
 export class ErroDeRegra extends Error {}
@@ -228,6 +228,16 @@ export function usarPasse() {
   if (!d) throw new ErroDeRegra('Fora do período do programa.');
   if (d.passe) throw new ErroDeRegra('Passe já usado hoje.');
   return gravar(() => [{ tipo: 'passe_usado', p: {}, dia: e.hoje }]);
+}
+
+/** v1.8: dispensa médica do dia (só missões físicas), de segunda a sexta. Desfazível no mesmo dia. */
+export function marcarDispensaMedica(motivo?: string) {
+  const e = estadoAtual();
+  const d = e.dias.get(e.hoje);
+  if (!d) throw new ErroDeRegra('Fora do período do programa.');
+  if (d.dispensa) throw new ErroDeRegra('Dispensa médica já marcada hoje.');
+  if (!d.missoes.some((m) => MISSOES_FISICAS.has(m.id))) throw new ErroDeRegra('Hoje não há missão física para dispensar.');
+  return gravar(() => [{ tipo: 'dispensa_medica', p: motivo ? { motivo } : {}, dia: e.hoje }]);
 }
 
 // ---------------------------------------------------------------------------

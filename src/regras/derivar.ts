@@ -4,8 +4,8 @@ import type {
   Alvo, Atributo, CategoriaAvulsa, DiaLogico, Epoch, Evento, Hora, MissaoDefinida, MissaoId, ProgramaCriado,
   ResumoDia, TreinoRegistrado, VarianteTreino, CheckIn, TempoManual, RepeticoesRegistradas, BancoUsado,
 } from '../dados/tipos';
-import { MISSAO_ABDOMEN, MISSAO_TREINO_B, SEED_PROGRAMA, TITULO_MATINAIS, V17_DESDE, normalizarTitulo } from '../dados/seed';
-import { MISSAO_PENALIDADE, MISSOES_DE_ESTUDO, MISSOES_DO_CORPO, PENALIDADES, PENALIDADE_V17_DESDE, REGRAS, type DefPenalidade, type Rank, type TipoPenalidade } from './constantes';
+import { MISSAO_ABDOMEN, MISSAO_TREINO_B, SEED_PROGRAMA, TITULO_MATINAIS, V17_DESDE, V18_DESDE, normalizarTitulo } from '../dados/seed';
+import { MISSAO_PENALIDADE, MISSOES_DE_ESTUDO, MISSOES_DO_CORPO, MISSOES_FISICAS, PENALIDADES, PENALIDADES_ESTUDO, PENALIDADES_V18, PENALIDADE_V17_DESDE, PENALIDADE_V18_DESDE, REGRAS, type DefPenalidade, type Rank, type TipoPenalidade } from './constantes';
 import { dataCivil, diaSemana, difDias, horaLocal, horaParaMin, inicioDoDia, minParaHora, minutoNoDia, somaDias } from './tempo';
 import { CALISTENIA, nivelCalistenia, type Sensacao } from './treinoCasa';
 import { bonusDoDia, type BonusDef } from './bonus';
@@ -32,6 +32,8 @@ export interface MissaoDoDia {
   xp: number; excedenteMin: number;
   /** v1.7: treino A ou B que ficou para trás e voltou neste dia; o dia de origem. */
   reposicaoDe?: DiaLogico;
+  /** v1.8: missão física não cumprida num dia com dispensa médica; fica fora do status do dia. */
+  dispensaMedica?: boolean;
 }
 export interface AvulsaDoDia { chave: string; titulo: string; categoria: CategoriaAvulsa; atributo: Atributo; minutos: number; manual: boolean; xp: number; /** v1.2 */ reps: number }
 export interface BonusDoDia { def: BonusDef; cumprida: boolean; eventoId: string | null; xp: number; feitoMin?: number; alvoMin?: number }
@@ -40,6 +42,8 @@ export interface PenalidadeDoDia {
   cumprida: boolean; xp: number; andamento: boolean;
   /** v1.7: o que fazer, em poucas palavras ("+30 min de leitura") e o detalhe. */
   titulo: string; detalhe: string;
+  /** v1.8: penalidade física trocada por estudo por causa da dispensa médica do dia. */
+  trocadaPorDispensa?: boolean;
 }
 export interface DiaDerivado {
   dia: DiaLogico; n: number; semana: number; fechado: boolean; status: StatusDia;
@@ -47,6 +51,8 @@ export interface DiaDerivado {
   avulsas: AvulsaDoDia[]; avulsasMin: number; /** v1.2 */ avulsasReps: number;
   penalidade: PenalidadeDoDia | null;
   passe: { id: string } | null;
+  /** v1.8: dispensa médica do dia (missões físicas). */
+  dispensa: { id: string; origem: Evento['origem'] } | null;
   variante: VarianteTreino; treinos: TreinoRegistrado[];
   trechos: Trecho[]; manuais: TempoManual[]; repeticoes: RepeticoesRegistradas[]; checkins: CheckIn[]; bancos: BancoUsado[];
   cumpridas: number; programadas: number;
@@ -162,8 +168,18 @@ function hash32(s: string): number {
 /** v1.7: penalidades possíveis num dia (cardio só em terça e quinta), sem repetir o tipo da véspera. */
 export function penalidadesPossiveis(dia: DiaLogico, tipoAnterior: TipoPenalidade | null): DefPenalidade[] {
   const dow = diaSemana(dia);
-  return PENALIDADES.filter((p) => (!p.dias || p.dias.includes(dow)) && p.tipo !== tipoAnterior);
+  const base = dia >= PENALIDADE_V18_DESDE ? PENALIDADES_V18 : PENALIDADES;
+  return base.filter((p) => (!p.dias || p.dias.includes(dow)) && p.tipo !== tipoAnterior);
 }
+
+/** v1.8: penalidade física num dia de dispensa médica vira bloco de estudo, também sorteado e sem repetir a véspera. */
+export function penalidadeDeEstudo(dia: DiaLogico, tipoAnterior: TipoPenalidade | null): DefPenalidade {
+  const lista = PENALIDADES_ESTUDO.filter((p) => p.tipo !== tipoAnterior);
+  return lista[hash32(`gradus:penalidade-estudo:${dia}`) % lista.length];
+}
+
+/** v1.8: dia de treino do revezamento A/B (até 17/12, segunda a sábado; depois, segunda a sexta). */
+export const diaDeTreinoAB = (dia: DiaLogico) => diaSemana(dia) <= (dia >= V18_DESDE ? 5 : 6);
 
 /** v1.7: sorteio da Missão de Penalidade do dia. Mesmo dia, mesmo resultado, em qualquer aparelho. */
 export function sortearPenalidade(dia: DiaLogico, tipoAnterior: TipoPenalidade | null): DefPenalidade {
@@ -379,6 +395,7 @@ export function derivar(todos: Evento[], agora: Epoch): Estado {
   const passes = agrupar<Extract<Evento, { tipo: 'passe_usado' }>>('passe_usado');
   const treinos = agrupar<TreinoRegistrado>('treino_registrado');
   const bonusFeitos = agrupar<Extract<Evento, { tipo: 'bonus_concluido' }>>('bonus_concluido');
+  const dispensas = agrupar<Extract<Evento, { tipo: 'dispensa_medica' }>>('dispensa_medica');
   const ultimoEm = vivos.reduce((m, e) => (e.origem === 'seed' ? m : Math.max(m, e.em)), 0);
 
   // títulos das avulsas pela chave
@@ -411,6 +428,8 @@ export function derivar(todos: Evento[], agora: Epoch): Estado {
     let passe: { id: string } | null = null;
     const pList = passes.get(d);
     if (pList?.length && passesUsados < programa.passes) { passe = { id: pList[0].id }; passesUsados++; }
+    const dList = dispensas.get(d);
+    const dispensa = dList?.length ? { id: dList[dList.length - 1].id, origem: dList[dList.length - 1].origem } : null;
     const usos = new Map<MissaoId, number>();
     for (const b of bancos.get(d) ?? []) usos.set(b.p.missao, (usos.get(b.p.missao) ?? 0) + b.p.minutos);
     const ganho: Partial<Record<Atributo, number>> = {};
@@ -420,7 +439,7 @@ export function derivar(todos: Evento[], agora: Epoch): Estado {
     // v1.7: o treino A ou B que ficou para trás volta hoje, junto com o do dia
     const doDia = missoesDoDia(d);
     const lista: { def: DefMissao; reposicaoDe?: DiaLogico }[] = doDia.map((def) => ({ def }));
-    if (diaSemana(d) <= 6) {
+    if (diaDeTreinoAB(d)) {
       for (const [id, origem] of pendentesAB) {
         if (doDia.some((x) => x.missao === id)) continue;
         const def = defVigente(id, d);
@@ -446,11 +465,12 @@ export function derivar(todos: Evento[], agora: Epoch): Estado {
         const xp = Math.round(xpCronometro(real, meta, base));
         const cumprida = real >= meta;
         const comBanco = !cumprida && banco > 0 && real + banco >= meta - 1e-9;
+        const porDispensa = !!dispensa && MISSOES_FISICAS.has(def.missao) && !cumprida && !comBanco;
         let status: StatusMissao;
         if (andamento) status = 'andamento';
         else if (cumprida) status = 'cumprida';
         else if (comBanco) status = 'banco';
-        else if (passe) status = 'dispensada';
+        else if (passe || porDispensa) status = 'dispensada';
         else status = fechado ? 'perdida' : 'afazer';
         const excedente = Math.max(0, real - meta);
         if (excedente > 0) {
@@ -461,7 +481,7 @@ export function derivar(todos: Evento[], agora: Epoch): Estado {
         missoes.push({
           id: def.missao, def, status, realMin: real, bancoMin: comBanco ? banco : 0, manual: manualSet.has(def.missao),
           cumprida: cumprida || comBanco, andamento, checkin: null, janelaAberta: true, xp, excedenteMin: excedente,
-          ...(reposicaoDe ? { reposicaoDe } : {}),
+          ...(reposicaoDe ? { reposicaoDe } : {}), ...(porDispensa ? { dispensaMedica: true } : {}),
         });
       } else {
         const j = janelaEmMin(def);
@@ -490,21 +510,23 @@ export function derivar(todos: Evento[], agora: Epoch): Estado {
     }
 
     // status do dia, sequência e bônus
-    const programadas = missoes.length;
-    const cumpridas = missoes.filter((m) => m.cumprida).length;
-    const todasReal = missoes.every((m) => m.cumprida && m.bancoMin === 0);
-    const todas = missoes.every((m) => m.cumprida);
+    // v1.8: o que a dispensa médica cobriu sai da conta do dia
+    const contam = missoes.filter((m) => !m.dispensaMedica);
+    const programadas = contam.length;
+    const cumpridas = contam.filter((m) => m.cumprida).length;
+    const todasReal = contam.every((m) => m.cumprida && m.bancoMin === 0);
+    const todas = contam.every((m) => m.cumprida);
     let status: StatusDia;
     if (passe) status = 'passe';
     else if (todasReal) status = 'cumprido';
     else if (todas) status = 'cumprido_com_banco';
     else status = fechado ? 'falhou' : 'em_andamento';
-    const falhas = missoes.filter((m) => !m.cumprida).map((m) => m.id);
+    const falhas = contam.filter((m) => !m.cumprida).map((m) => m.id);
 
     // v1.7: o que do revezamento A/B não foi cumprido passa para o próximo dia de treino (domingo não conta)
-    if (d >= V17_DESDE && diaSemana(d) <= 6) {
+    if (d >= V17_DESDE && diaDeTreinoAB(d)) {
       const proximas = new Map<MissaoId, DiaLogico>();
-      for (const m of missoes) if (REPOSICAO.has(m.id) && !m.cumprida) proximas.set(m.id, m.reposicaoDe ?? d);
+      for (const m of missoes) if (REPOSICAO.has(m.id) && !m.cumprida && !m.dispensaMedica) proximas.set(m.id, m.reposicaoDe ?? d);
       pendentesAB = proximas;
     }
 
@@ -519,9 +541,13 @@ export function derivar(todos: Evento[], agora: Epoch): Estado {
     if (anterior && anterior.status === 'falhou') {
       const feito = mins.get(MISSAO_PENALIDADE) ?? 0;
       let tipo: TipoPenalidade, missaoRef: MissaoId, meta: number, titulo: string, detalhe: string;
+      let trocada = false;
       if (d >= PENALIDADE_V17_DESDE) {
         // v1.7: sorteio, sem repetir o tipo da véspera
-        const p = sortearPenalidade(d, anterior.penalidade?.tipo ?? null);
+        const tipoAnterior = anterior.penalidade?.tipo ?? null;
+        let p = sortearPenalidade(d, tipoAnterior);
+        // v1.8: com dispensa médica, nada físico; a penalidade vira estudo
+        if (dispensa && (p.tipo === 'cardio' || p.tipo === 'calistenia')) { p = penalidadeDeEstudo(d, tipoAnterior); trocada = true; }
         ({ tipo, ref: missaoRef, minutos: meta, titulo, detalhe } = p);
       } else {
         // até a v1.6: cardio se falhou missão do corpo; senão, a primeira missão de estudo que falhou
@@ -539,7 +565,7 @@ export function derivar(todos: Evento[], agora: Epoch): Estado {
         origem: anterior.dia, tipo, missaoRef, feitoMin: feito, metaMin: meta, cumprida,
         xp: fechado && !cumprida ? REGRAS.penalidade.xpSeFalhar : 0,
         andamento: !fechado && cronometro?.chave === MISSAO_PENALIDADE,
-        titulo, detalhe,
+        titulo, detalhe, ...(trocada ? { trocadaPorDispensa: true } : {}),
       };
     }
 
@@ -619,7 +645,7 @@ export function derivar(todos: Evento[], agora: Epoch): Estado {
     avulsasTotalMin += avulsasMin;
 
     const dd: DiaDerivado = {
-      dia: d, n: nDoDia(d), semana: semanaDoDia(d), fechado, status, missoes, falhas, avulsas, avulsasMin, avulsasReps, penalidade, passe,
+      dia: d, n: nDoDia(d), semana: semanaDoDia(d), fechado, status, missoes, falhas, avulsas, avulsasMin, avulsasReps, penalidade, passe, dispensa,
       variante: varianteDoDia(d), treinos: treinosDia,
       trechos: trechosPorDia.get(d) ?? [], manuais: manuais.get(d) ?? [], repeticoes: repeticoes.get(d) ?? [], checkins: checkins.get(d) ?? [], bancos: bancos.get(d) ?? [],
       cumpridas, programadas, xpMissoes, xpAvulsas, xpBonus, xpPenalidade: xpPen, xpPasses, xp: xpDia, xpAcumulado: xpAcum,

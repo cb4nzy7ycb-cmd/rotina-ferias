@@ -46,6 +46,7 @@ export function propsTaskRow(e: Estado, m: MissaoDoDia, dia: string, leitura: bo
     manual: m.manual,
     bancoMin: m.bancoMin || undefined,
     somenteLeitura: leitura || futura,
+    dispensaMedica: m.dispensaMedica,
     reposicao: m.reposicaoDe ? `Reposição de ${nomeDiaSemana(m.reposicaoDe, true).toLowerCase()}` : undefined,
     janelaFechada: m.def.modo === 'checkin' && m.status === 'afazer' && !m.janelaAberta ? m.janelaMotivo : undefined,
   };

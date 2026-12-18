@@ -28,14 +28,15 @@ const lancar = (dia: string, id: string, minutos: number) => ev('tempo_manual', 
 describe('v1.7: revezamento A/B', () => {
   it('V17-U1 segunda, quarta e sexta: Treino A de 10 min; terça, quinta e sábado: Treino B de 15 min; domingo nenhum', () => {
     // tudo feito: sem reposições, só a grade
-    const feitos = ['14', '16', '18'].map((d) => lancar(`2026-12-${d}`, 'abdomen', 10))
-      .concat(['15', '17', '19'].map((d) => lancar(`2026-12-${d}`, 'treino_b', 15)));
+    // v1.8: o sábado 19/12 já não tem Treino B (ver v18.test.ts); a grade da v1.7 vale de 14/12 a 17/12
+    const feitos = ['14', '16'].map((d) => lancar(`2026-12-${d}`, 'abdomen', 10))
+      .concat(['15', '17'].map((d) => lancar(`2026-12-${d}`, 'treino_b', 15)));
     const e = derivar([...base, ...feitos], t('2026-12-20 10:00'));
-    for (const d of ['2026-12-14', '2026-12-16', '2026-12-18']) {
+    for (const d of ['2026-12-14', '2026-12-16']) {
       expect(missao(e, d, 'abdomen')!.def).toMatchObject({ titulo: 'Treino A · Abdômen', metaMin: 10, esforco: 'pesado', atributo: 'forca' });
       expect(ids(e, d)).not.toContain(MISSAO_TREINO_B);
     }
-    for (const d of ['2026-12-15', '2026-12-17', '2026-12-19']) {
+    for (const d of ['2026-12-15', '2026-12-17']) {
       expect(missao(e, d, MISSAO_TREINO_B)!.def).toMatchObject({ titulo: 'Treino B · Panturrilha e antebraço', metaMin: 15, esforco: 'pesado', atributo: 'forca' });
       expect(ids(e, d)).not.toContain('abdomen');
     }
@@ -94,14 +95,7 @@ describe('v1.7: revezamento A/B', () => {
     expect(qua.map((m) => [m.id, m.reposicaoDe ?? null])).toEqual([['abdomen', null], ['treino_b', '2026-12-15']]);
   });
 
-  it('V17-U9 sábado não feito pula o domingo e volta na segunda', () => {
-    const evs = [...base, lancar('2026-12-14', 'abdomen', 10), lancar('2026-12-15', 'treino_b', 15),
-      lancar('2026-12-16', 'abdomen', 10), lancar('2026-12-17', 'treino_b', 15), lancar('2026-12-18', 'abdomen', 10)];
-    const e = derivar(evs, t('2026-12-21 12:00'));
-    expect(ids(e, '2026-12-20')).not.toContain('treino_b');
-    expect(missao(e, '2026-12-21', 'treino_b')).toMatchObject({ reposicaoDe: '2026-12-19' });
-    expect(missao(e, '2026-12-21', 'abdomen')!.reposicaoDe).toBeUndefined();
-  });
+  // V17-U9 (sábado não feito volta na segunda) saiu na v1.8: não há mais treino no sábado. Ver V18-U4.
 
   it('V17-U10 reposição conta como missão do dia: sem ela o dia não é cumprido', () => {
     const e = derivar(base, t('2026-12-16 12:00'));
@@ -122,8 +116,8 @@ describe('v1.7: revezamento A/B', () => {
 describe('v1.7: penalidade sorteada', () => {
   const dias = Array.from({ length: 84 }, (_, i) => somaDias(PENALIDADE_V17_DESDE, i));
 
-  it('V17-P1 cardio só pode cair em terça e quinta', () => {
-    for (const d of dias) {
+  it('V17-P1 cardio só pode cair em terça e quinta (até 17/12; da v1.8 em diante, nunca)', () => {
+    for (const d of dias.filter((x) => x < '2026-12-18')) {
       const possiveis = penalidadesPossiveis(d, null).map((p) => p.tipo);
       expect(possiveis.includes('cardio')).toBe([2, 4].includes(diaSemana(d)));
       for (const tipo of ['direito', 'ingles', 'leitura', 'calistenia']) expect(possiveis).toContain(tipo);
@@ -145,7 +139,8 @@ describe('v1.7: penalidade sorteada', () => {
     const contagem: Record<string, number> = {};
     let anterior: ReturnType<typeof sortearPenalidade>['tipo'] | null = null;
     for (const d of dias) { const p = sortearPenalidade(d, anterior); contagem[p.tipo] = (contagem[p.tipo] ?? 0) + 1; anterior = p.tipo; }
-    expect(Object.keys(contagem).sort()).toEqual(['calistenia', 'cardio', 'direito', 'ingles', 'leitura']);
+    // v1.8: das 12 semanas, só 14 a 17/12 ainda podiam sortear cardio; daí em diante ele saiu
+    expect(Object.keys(contagem).filter((k) => k !== 'cardio').sort()).toEqual(['calistenia', 'direito', 'ingles', 'leitura']);
     for (const n of Object.values(contagem)) expect(n).toBeLessThan(dias.length / 2);
   });
 

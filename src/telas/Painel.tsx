@@ -73,7 +73,9 @@ function PainelDia({ e, desde, onFim }: { e: Estado; desde: string | null; onFim
                 : ultimo.missoes.map((m) => (
                   <li key={m.id}>
                     <span>{m.def.titulo}</span>
-                    <span class={m.cumprida ? 's-success' : 's-danger'}>{m.def.modo === 'checkin' ? (m.checkin ? m.checkin.hora : 'sem check-in') : fmtMin(m.realMin)}{m.bancoMin ? ' + banco' : ''}</span>
+                    {m.dispensaMedica
+                      ? <span class="g-muted">dispensa médica</span>
+                      : <span class={m.cumprida ? 's-success' : 's-danger'}>{m.def.modo === 'checkin' ? (m.checkin ? m.checkin.hora : 'sem check-in') : fmtMin(m.realMin)}{m.bancoMin ? ' + banco' : ''}</span>}
                   </li>
                 ))}
             </ul>

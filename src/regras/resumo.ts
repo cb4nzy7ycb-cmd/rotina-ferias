@@ -15,7 +15,7 @@ export function resumoDia(e: Estado, dia: DiaLogico): ResumoDia | null {
   }
   const minutosPorMissao = Object.fromEntries(Object.entries(d.minutosPorMissao).map(([k, v]) => [k, Math.round(v)]));
   return {
-    diaDoPrograma: d.n, semana: d.semana, status: d.status, minutosPorMissao, bancoUsado, checkins,
+    diaDoPrograma: d.n, semana: d.semana, status: d.status, ...(d.dispensa ? { dispensaMedica: true } : {}), minutosPorMissao, bancoUsado, checkins,
     avulsasMin: Math.round(d.avulsasMin), ...(d.avulsasReps ? { avulsasReps: d.avulsasReps } : {}), xp: d.xp,
     penalidade: d.penalidade ? { missao: d.penalidade.missaoRef, minutos: Math.round(d.penalidade.feitoMin), cumprida: d.penalidade.cumprida } : null,
     bonusCumpridas: d.bonus.filter((b) => b.cumprida).map((b) => b.def.id),

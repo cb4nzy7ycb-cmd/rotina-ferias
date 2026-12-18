@@ -1,6 +1,6 @@
 import type { ComponentType } from 'preact';
 import { useRef } from 'preact/hooks';
-import { Play, Pause, Check, X, PiggyBank, Ticket, Lock, TriangleAlert, Sunrise, Moon, PenLine, RotateCcw } from 'lucide-preact';
+import { Play, Pause, Check, X, PiggyBank, Ticket, Lock, TriangleAlert, Sunrise, Moon, PenLine, RotateCcw, Stethoscope } from 'lucide-preact';
 import { EffortDots, ProgressBar } from './Progress';
 import type { Esforco } from './icons';
 
@@ -27,6 +27,8 @@ export interface TaskRowProps {
   somenteLeitura?: boolean;
   /** v1.7: treino A/B que voltou de outro dia ("reposição de segunda"). */
   reposicao?: string;
+  /** v1.8: dispensada por dispensa médica, não por passe. */
+  dispensaMedica?: boolean;
   /** Check-in fora da janela: botão desativado com o motivo. */
   janelaFechada?: string;
   onOpen?: () => void;
@@ -43,7 +45,8 @@ const STATUS_VISIVEL: Partial<Record<TaskStatus, string>> = {
   cumprida: 'Cumprida', banco: 'Cumprida com banco', perdida: 'Perdida', dispensada: 'Dispensada com passe', futura: 'Ainda não', penalidade: 'Penalidade',
 };
 
-function StatusLine({ s }: { s: TaskStatus }) {
+function StatusLine({ s, medica }: { s: TaskStatus; medica?: boolean }) {
+  if (s === 'dispensada' && medica) return <span class="g-task__status g-muted"><Stethoscope size={14} aria-hidden="true" />Dispensa médica</span>;
   switch (s) {
     case 'cumprida': return <span class="g-task__status s-success"><Check size={14} aria-hidden="true" />Cumprida</span>;
     case 'banco': return <span class="g-task__status s-success"><PiggyBank size={14} aria-hidden="true" />Cumprida com banco</span>;
@@ -88,14 +91,14 @@ export function TaskRow(p: TaskRowProps) {
       <div class="g-task__icon" aria-hidden="true"><Icon size={22} /></div>
       <button type="button" class="g-task__body" style={{ background: 'none', border: 0, padding: 0, textAlign: 'left', cursor: 'pointer' }}
         onClick={p.onOpen} onPointerDown={startLP} onPointerUp={cancelLP} onPointerLeave={cancelLP} onPointerCancel={cancelLP}
-        aria-label={`${[titulo, p.reposicao, meta1, STATUS_VISIVEL[status], p.manual ? 'inclui lançamento manual' : null].filter(Boolean).join(', ')}. Abrir opções`} aria-haspopup="dialog">
+        aria-label={`${[titulo, p.reposicao, meta1, status === 'dispensada' && p.dispensaMedica ? 'Dispensa médica' : STATUS_VISIVEL[status], p.manual ? 'inclui lançamento manual' : null].filter(Boolean).join(', ')}. Abrir opções`} aria-haspopup="dialog">
         <span class="g-task__title">{titulo}<EffortDots level={esforco} /></span>{' '}
         {p.reposicao && <span class="g-task__tag" aria-hidden="true"><RotateCcw size={12} />{p.reposicao}</span>}{' '}
         <span class="g-task__meta">
           {p.manual && <PenLine size={12} aria-label="inclui lançamento manual" />}
           <span>{meta1}</span>
         </span>{' '}
-        <StatusLine s={status} />
+        <StatusLine s={status} medica={p.dispensaMedica} />
       </button>
       {showAction && timer && (
         <button type="button" class={`g-btn g-btn--icon ${status === 'andamento' ? 'g-btn--primary' : 'g-btn--secondary'}`}

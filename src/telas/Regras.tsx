@@ -5,7 +5,7 @@ import { Button } from '../ui/Button';
 import { Toggle } from '../ui/Form';
 import { SistemaPanel } from '../ui/Overlay';
 import { voltar } from '../app/estado-ui';
-import { REGRAS, PENALIDADES } from '../regras/constantes';
+import { REGRAS, PENALIDADES_V18 } from '../regras/constantes';
 import { somaDias } from '../regras/tempo';
 import { BONUS_POR_DIA, BONUS_XP } from '../regras/bonus';
 import { CALISTENIA } from '../regras/treinoCasa';
@@ -23,9 +23,9 @@ export function Regras() {
       <Toggle label="Hard Mode" hint="Sempre ativo. Não há como desligar para escapar de uma penalidade." checked disabled onChange={() => {}} />
       <SistemaPanel kicker="Hard Mode" title="Dia não cumprido" tone="warning">
         <ol class="a-regras">
-          <li>No dia seguinte o Sistema sorteia uma Missão de Penalidade, sem repetir a da véspera: {PENALIDADES.map((p) => p.titulo + (p.dias ? ' (só terça e quinta)' : '')).join(', ')}.</li>
-          <li>Cardio extra só cai em terça e quinta, os dias sem cardio, para nunca somar 1 h de esteira.</li>
-          <li>Treino A (abdômen) e Treino B (panturrilha e antebraço) se revezam de segunda a sábado. O que não for feito volta no próximo dia de treino, junto com o do dia; domingo não conta.</li>
+          <li>No dia seguinte o Sistema sorteia uma Missão de Penalidade, sem repetir a da véspera: {PENALIDADES_V18.map((p) => p.titulo + (p.dias ? ' (só de segunda a sexta)' : '')).join(', ')}.</li>
+          <li>Desde 18/12, por recomendação médica, não há cardio extra de penalidade e nada físico no sábado e no domingo.</li>
+          <li>Treino A (abdômen) e Treino B (panturrilha e antebraço) se revezam de segunda a sexta. O que não for feito volta no próximo dia de treino, junto com o do dia; sábado e domingo não contam.</li>
           <li>Penalidade não cumprida até a virada: {r.penalidade.xpSeFalhar} XP. Não gera outra penalidade.</li>
           <li>O XP total nunca fica abaixo de zero, mas nível e rank podem descer.</li>
         </ol>
@@ -33,6 +33,7 @@ export function Regras() {
       <SistemaPanel plain title="Dia cumprido e sequência">
         <ol class="a-regras">
           <li>Dia cumprido: todas as missões programadas, com ou sem banco, ou um passe de descanso.</li>
+          <li>Dispensa médica: nas opções de uma missão física, de segunda a sexta. Treino de força, cardio e treinos A e B do dia ficam dispensados, sem falha, reposição nem XP; o resto do dia segue valendo, e uma penalidade de calistenia vira estudo. Não gasta passe e pode ser desfeita até a virada.</li>
           <li>Missão Diária completa, sem banco: +{r.missaoDiaria.base} XP + {r.missaoDiaria.porDiaDeSequencia} por dia de sequência, até {r.missaoDiaria.teto}.</li>
           <li>O dia vira às {e.viradaDe(somaDias(e.hoje, 1))} (fuso de Cuiabá). Recolher até 00:30 e estudo depois da meia-noite contam para o dia que termina.</li>
         </ol>

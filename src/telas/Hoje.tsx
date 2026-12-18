@@ -1,5 +1,5 @@
 // S11 Hoje e S15 dias passados (mesma tela; passado em leitura, futuro bloqueado).
-import { ChevronLeft, ChevronRight, Plus, Briefcase, Play, Pause, CalendarClock, Ticket, TriangleAlert as TriangleIcon, Settings as SettingsIcon, Star, Check, Undo2 } from 'lucide-preact';
+import { ChevronLeft, ChevronRight, Plus, Briefcase, Play, Pause, CalendarClock, Ticket, Stethoscope, TriangleAlert as TriangleIcon, Settings as SettingsIcon, Star, Check, Undo2 } from 'lucide-preact';
 import { useEstado } from '../dados/store';
 import type { Estado, DiaDerivado } from '../regras/derivar';
 import { DayHeader, DayStrip, type DiaStrip, type DiaEstado } from '../ui/Day';
@@ -202,6 +202,10 @@ export function Hoje({ dia: param }: { dia?: string }) {
 
       {d.passe && (
         <div class="a-banner" role="note"><span><Ticket size={16} aria-hidden="true" style={{ verticalAlign: 'text-bottom' }} /> Passe de descanso usado. O dia conta para a sequência.</span></div>
+      )}
+
+      {d.dispensa && (
+        <div class="a-banner" role="note"><span><Stethoscope size={16} aria-hidden="true" style={{ verticalAlign: 'text-bottom' }} /> Dispensa médica: as missões físicas {leitura ? 'deste dia ficaram' : 'de hoje estão'} dispensadas. Estudo, leitura e check-ins seguem valendo.</span></div>
       )}
 
       <section aria-labelledby="h-missoes" class="g-stack">

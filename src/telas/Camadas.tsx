@@ -2,7 +2,7 @@
 // treino do dia, registro de avulsa e confirmação destrutiva.
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import {
-  Play, Pause, PenLine, PiggyBank, Ticket, Pencil, Archive, History, Dumbbell, Sunrise, Moon, Undo2, Clock, Check, ListChecks,
+  Play, Pause, PenLine, PiggyBank, Ticket, Pencil, Archive, History, Dumbbell, Sunrise, Moon, Undo2, Clock, Check, ListChecks, Stethoscope,
 } from 'lucide-preact';
 import { FICHA_A, FICHA_B, FICHA_CALISTENIA, fichaDaMissao, type Ficha } from '../regras/treinoAB';
 import { useEstado, todosEventos } from '../dados/store';
@@ -14,11 +14,11 @@ import { Field, Stepper, Segmented, TimeField } from '../ui/Form';
 import { abrir, fechar, ir, useCamada, type Camada } from '../app/estado-ui';
 import { executar } from '../app/executar';
 import {
-  bancoPossivel, checkIn, corrigirSessao, desfazer, iniciarCronometro, lancarRepeticoes, lancarTempo, pararCronometro, registrarTreino, usarBanco, usarPasse, arquivarMissao,
+  bancoPossivel, checkIn, corrigirSessao, desfazer, iniciarCronometro, lancarRepeticoes, lancarTempo, pararCronometro, registrarTreino, usarBanco, usarPasse, arquivarMissao, marcarDispensaMedica,
 } from '../dados/comandos';
 import { tituloMissao, NOME_VARIANTE, fmtXp, fmtReps } from '../app/util';
 import { dataNumerica, diaSemana, fmtMin, horaLocal, horaParaMin, meiaNoiteDoDia } from '../regras/tempo';
-import { CATEGORIAS, MISSAO_PENALIDADE, REGRAS } from '../regras/constantes';
+import { CATEGORIAS, MISSAO_PENALIDADE, MISSOES_FISICAS, REGRAS } from '../regras/constantes';
 import { treinoCasa, GRUPOS, CALISTENIA, NOME_SENSACAO, type Sensacao } from '../regras/treinoCasa';
 import { palavraDoDia } from '../regras/palavras';
 import { ATRIBUTOS } from '../ui/icons';
@@ -43,7 +43,7 @@ function Opcoes({ e, missao, dia }: { e: Estado; missao: string; dia: string }) 
   const saldo = e.banco[missao];
   const titulo = m.def.titulo;
   return (
-    <BottomSheet title={`${titulo} · ${STATUS_TXT[m.status]}`} onClose={fechar}>
+    <BottomSheet title={`${titulo} · ${m.dispensaMedica ? 'dispensa médica' : STATUS_TXT[m.status]}`} onClose={fechar}>
       <ul class="g-list">
         {hoje && timer && (
           <SheetItem icon={rodando ? <Pause size={20} /> : <Play size={20} />} label={rodando ? 'Pausar cronômetro' : 'Iniciar cronômetro'}
@@ -81,6 +81,18 @@ function Opcoes({ e, missao, dia }: { e: Estado; missao: string; dia: string }) 
         )}
         <SheetItem icon={<History size={20} />} label="Histórico do dia" hint={hoje ? 'desfazer ou ajustar registros' : 'só leitura'}
           onClick={() => abrir({ tipo: 'historico', missao, dia, titulo })} />
+        {hoje && MISSOES_FISICAS.has(missao) && !d.dispensa && !d.passe && (
+          <SheetItem icon={<Stethoscope size={20} />} label="Dispensa médica" hint="só as missões físicas de hoje, sem gastar passe"
+            onClick={() => abrir({
+              tipo: 'confirmar', titulo: 'Marcar dispensa médica?', acao: 'Marcar dispensa',
+              texto: `Treino de força, cardio e treinos A e B de hoje ficam dispensados: não falham, não voltam como reposição e não dão XP. Direito, inglês, leitura, Despertar e Recolher seguem valendo. Se a penalidade de hoje for calistenia, ela vira um bloco de estudo. Dá para desfazer até a virada.`,
+              onSim: () => executar(() => marcarDispensaMedica(), 'Dispensa médica marcada'),
+            })} />
+        )}
+        {hoje && MISSOES_FISICAS.has(missao) && d.dispensa && (
+          <SheetItem icon={<Undo2 size={20} />} label="Desfazer dispensa médica" hint="as missões físicas voltam a valer hoje"
+            onClick={() => { fechar(); void executar(() => desfazer(d.dispensa!.id), 'Dispensa médica desfeita'); }} />
+        )}
         {hoje && (
           <SheetItem icon={<Ticket size={20} />} label="Usar passe de descanso" hint="dispensa o dia inteiro, sem penalidade"
             end={`${e.passesRestantes} de ${e.programa.passes}`} disabled={e.passesRestantes <= 0 || !!d.passe}
@@ -111,6 +123,7 @@ function OpcoesPenalidade({ e, dia }: { e: Estado; dia: string }) {
     <BottomSheet title="Missão de Penalidade" onClose={fechar}>
       <p class="t-sm g-muted" style={{ margin: '0 0 var(--s-2)' }}>
         O dia {dataNumerica(p.origem)} não foi cumprido. Sorteio do Sistema: {p.titulo}, até a virada, ou perca {Math.abs(REGRAS.penalidade.xpSeFalhar)} XP. {p.detalhe}
+        {p.trocadaPorDispensa ? ' Era uma penalidade física; com a dispensa médica de hoje, virou estudo.' : ''}
         Este tempo não conta para a meta regular nem para o banco.
       </p>
       <ul class="g-list">
