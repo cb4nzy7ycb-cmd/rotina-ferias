@@ -42,6 +42,7 @@ test.describe('Cardio leve e Cardio forte', () => {
       const todos: { tipo: string; p: { missao?: string } }[] = await new Promise((ok) => { const r = tx.objectStore('eventos').getAll(); r.onsuccess = () => ok(r.result); });
       return todos.filter((e) => e.tipo === 'missao_definida' && e.p.missao === 'cardio_forte').length;
     });
-    expect(n).toBe(1);
+    // v1.8: a v1.8 redefine o Cardio forte (só na sexta), então são duas definições, a da v1.4 e a da v1.8; o que importa é que reabrir não acrescente outra
+    expect(n).toBe(2);
   });
 });

@@ -27,11 +27,15 @@ test.describe('Sync com o GitHub', () => {
     await abrirReal(page, '2026-12-07 05:50');
     await fecharPainel(page);
     await configurar(page);
-    await expect.poll(() => [...gh.arquivos.keys()].sort()).toEqual(['README.md', 'config/eventos.json', 'resumo.json']);
+    // v1.8: as duas dispensas médicas do seed (16/12 e 17/12) não são de configuração e sobem como eventos do próprio dia
+    await expect.poll(() => [...gh.arquivos.keys()].sort()).toEqual(['README.md', 'config/eventos.json', 'dias/2026-12-16.json', 'dias/2026-12-17.json', 'resumo.json']);
+    for (const dia of ['2026-12-16', '2026-12-17']) expect(gh.json(`dias/${dia}.json`).eventos.map((e: Evento) => e.tipo)).toEqual(['dispensa_medica']);
     // seed (8) + migrações da v1.4 (Cardio leve e Cardio forte), da v1.5 (Exercícios matinais e Treino de abdômen)
     // e da v1.6 (abdômen de 15 min pesado e os dois arquivamentos da matinais, 10/12 e 09/12)
     // v1.7: mais duas definições (Treino A · Abdômen de 10 min e Treino B · Panturrilha e antebraço), 15 + 2 = 17
-    expect(gh.json('config/eventos.json').eventos).toHaveLength(17);
+    // v1.8: mais quatro definições (Treino de força seg a sex, Cardio leve seg e qua, Cardio forte sex e Treino B ter e qui), 17 + 4 = 21;
+    // as duas dispensas médicas do seed não são de configuração e não entram em config/eventos.json
+    expect(gh.json('config/eventos.json').eventos).toHaveLength(21);
 
     await page.getByRole('button', { name: 'Voltar' }).click();
     await page.getByRole('button', { name: 'Acordei: check-in de Despertar' }).click();
@@ -156,6 +160,8 @@ test.describe('Sync com o GitHub', () => {
     await abrirReal(page, '2026-12-07 10:00');
     await fecharPainel(page);
     await configurar(page);
+    // v1.8: o envio inicial passou de três para cinco arquivos (mais os dias das dispensas do seed); espera terminar para não cortar a rede no meio dele
+    await expect.poll(() => gh.arquivos.size).toBe(5);
     await context.setOffline(true);
     await page.getByRole('button', { name: 'Voltar' }).click();
     await linha(page, 'Direito').click();

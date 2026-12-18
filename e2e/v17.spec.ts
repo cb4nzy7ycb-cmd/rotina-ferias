@@ -2,7 +2,8 @@
 // e Missão de Penalidade sorteada entre cinco tipos. Valem para dias a partir de 14/12/2026 (fuso de Cuiabá, o dia vira às 03:00).
 // Com o IndexedDB vazio todos os dias anteriores falham, então todo dia a partir de 08/12 tem penalidade; os tipos abaixo
 // foram lidos do próprio motor (derivar) e não chutados: 14/12 inglês, 15/12 Direito, 16/12 inglês, 20/12 calistenia, 23/12 calistenia,
-// 29/12 cardio (terça).
+// 29/12 cardio (terça). v1.8: a partir de 18/12 valem outras regras (sem cardio de penalidade, treino só de segunda a sexta), ver e2e/v18.spec.ts;
+// os testes abaixo que olhavam datas desde 18/12 foram ajustados e marcados com "v1.8:".
 import type { Page, BrowserContext } from '@playwright/test';
 import { test, expect, abrirReal, fecharPainel, axe, cuiaba } from './base';
 
@@ -77,40 +78,47 @@ test.describe('v1.7: revezamento A/B com reposição e penalidade sorteada', () 
     await expect(linhaV17(terca, B)).not.toHaveAccessibleName(/Reposição/);
   });
 
-  test('V17-H4 sábado 19/12, domingo 20/12 e segunda 21/12: domingo sem treino e o B de sábado volta na segunda como reposição', async ({ page, context }) => {
-    await abrirReal(page, '2026-12-19 08:00');
+  test('V17-H4 sexta 25/12, sábado 26/12, domingo 27/12 e segunda 28/12: fim de semana sem treino e o B de quinta volta na segunda como reposição', async ({ page, context }) => {
+    // v1.8: o fim de semana não tem mais treino (antes, sábado era dia de B e a reposição pulava só o domingo). A intenção continua:
+    // o treino pendente atravessa o intervalo sem treino e volta uma vez só. Aqui, o B de quinta 24/12 falha na sexta (reposição de quinta)
+    // e volta na segunda 28/12 (v18.test.ts V18-U5 confere o motor).
+    await abrirReal(page, '2026-12-25 08:00');
     await fecharPainel(page);
-    // sábado é dia de B; o A de sexta, não feito, vem de reposição
-    await expect(linhaV17(page, B)).toHaveAccessibleName(/^Treino B · Panturrilha e antebraço, 0 min de 15 min/);
-    await expect(linhaV17(page, B)).not.toHaveAccessibleName(/Reposição/);
-    await expect(linhaV17(page, A)).toHaveAccessibleName(/^Treino A · Abdômen, Reposição de sexta, 0 min de 10 min/);
-    const dom = await irPara(page, context, '2026-12-20 08:00');
+    // sexta é dia de A e de Cardio forte; o B de quinta, não feito, vem de reposição
+    await expect(linhaV17(page, A)).toHaveAccessibleName(/^Treino A · Abdômen, 0 min de 10 min/);
+    await expect(linhaV17(page, A)).not.toHaveAccessibleName(/Reposição/);
+    await expect(linhaV17(page, B)).toHaveAccessibleName(/^Treino B · Panturrilha e antebraço, Reposição de quinta, 0 min de 15 min/);
+    const sab = await irPara(page, context, '2026-12-26 08:00');
+    expect(await ordem(sab)).toEqual(['Despertar', 'Recolher', 'Direito', 'Inglês', 'Leitura', 'Penalidade: +30 min de Direito']);
+    const dom = await irPara(sab, context, '2026-12-27 08:00');
     // domingo: nenhum treino, nem do dia nem reposição
-    expect(await ordem(dom)).toEqual(['Despertar', 'Recolher', 'Direito', 'Inglês', 'Leitura', 'Penalidade: 15 min de calistenia']);
+    expect(await ordem(dom)).toEqual(['Despertar', 'Recolher', 'Direito', 'Inglês', 'Leitura', 'Penalidade: +30 min de inglês']);
     await expect(linhaV17(dom, A)).toHaveCount(0);
     await expect(linhaV17(dom, B)).toHaveCount(0);
-    await axe(dom, 'Hoje, domingo 20/12');
-    const seg = await irPara(dom, context, '2026-12-21 08:00');
-    // segunda: o A é o do dia (sem etiqueta) e o B de sábado volta uma vez só
+    await axe(dom, 'Hoje, domingo 27/12');
+    const seg = await irPara(dom, context, '2026-12-28 08:00');
+    // segunda: o A é o do dia (sem etiqueta) e o B de quinta volta uma vez só
     await expect(seg.getByRole('button', { name: new RegExp(`^${esc(A)},`) })).toHaveCount(1);
     await expect(seg.getByRole('button', { name: new RegExp(`^${esc(B)},`) })).toHaveCount(1);
     await expect(linhaV17(seg, A)).not.toHaveAccessibleName(/Reposição/);
-    await expect(linhaV17(seg, B)).toHaveAccessibleName(/^Treino B · Panturrilha e antebraço, Reposição de sábado, 0 min de 15 min/);
+    await expect(linhaV17(seg, B)).toHaveAccessibleName(/^Treino B · Panturrilha e antebraço, Reposição de quinta, 0 min de 15 min/);
   });
 
-  test('V17-H5 Regras: cita o sorteio, as cinco penalidades, o cardio só em terça e quinta e a reposição do A/B', async ({ page }) => {
+  test('V17-H5 Regras: cita o sorteio, as quatro penalidades sem cardio, a calistenia só de segunda a sexta e a reposição do A/B', async ({ page }) => {
+    // v1.8: o cardio saiu das penalidades (e com ele o item "Cardio extra só cai em terça e quinta"); o A/B passou a ser de segunda a sexta
     await abrirReal(page, '2026-12-14 08:00', 'ajustes');
     await fecharPainel(page);
     await page.getByRole('button', { name: /Regras do Hard Mode/ }).click();
     const sorteio = page.getByRole('listitem').filter({ hasText: /sorteia uma Missão de Penalidade/ });
     await expect(sorteio).toContainText('sem repetir a da véspera');
-    for (const tipo of ['+30 min de cardio (só terça e quinta)', '+30 min de Direito', '+30 min de inglês', '+30 min de leitura', '15 min de calistenia']) {
+    for (const tipo of ['+30 min de Direito', '+30 min de inglês', '+30 min de leitura', '15 min de calistenia (só de segunda a sexta)']) {
       await expect(sorteio).toContainText(tipo);
     }
-    await expect(page.getByRole('listitem').filter({ hasText: /^Cardio extra só cai em terça e quinta/ })).toBeVisible();
+    await expect(sorteio).not.toContainText('cardio');
+    await expect(page.getByRole('listitem').filter({ hasText: /^Cardio extra só cai em terça e quinta/ })).toHaveCount(0);
     const reposicao = page.getByRole('listitem').filter({ hasText: /^Treino A \(abdômen\) e Treino B/ });
-    await expect(reposicao).toContainText('se revezam de segunda a sábado');
-    await expect(reposicao).toContainText('O que não for feito volta no próximo dia de treino, junto com o do dia; domingo não conta.');
+    await expect(reposicao).toContainText('se revezam de segunda a sexta');
+    await expect(reposicao).toContainText('O que não for feito volta no próximo dia de treino, junto com o do dia; sábado e domingo não contam.');
     await expect(page.getByText(/Exercícios matinais/)).toHaveCount(0);
     await axe(page, 'Regras do jogo');
   });
@@ -130,10 +138,16 @@ test.describe('v1.7: revezamento A/B com reposição e penalidade sorteada', () 
     await expect(linhaV17(page, 'Penalidade: 15 min de calistenia')).toHaveAccessibleName(/^Penalidade: 15 min de calistenia, 15 min de 15 min.*Cumprida/);
   });
 
-  test('V17-H7 terça 29/12: o cardio só cai na penalidade em terça e quinta', async ({ page }) => {
+  test('V17-H7 terça 29/12 e quinta 31/12: a penalidade não é mais cardio, nem nos dias que a v1.7 reservava a ele', async ({ page, context }) => {
+    // v1.8: a v1.7 sorteava o cardio só em terça e quinta (29/12 era cardio); desde 18/12 ele saiu do sorteio.
+    // O comportamento antigo segue coberto em V17-H8 (13/12). Sorteios lidos do motor: 29/12 Direito, 31/12 calistenia.
     await abrirReal(page, '2026-12-29 08:00');
     await fecharPainel(page);
-    await expect(linhaV17(page, 'Penalidade: +30 min de cardio')).toHaveAccessibleName(/^Penalidade: \+30 min de cardio, 0 min de 30 min/);
+    await expect(linhaV17(page, 'Penalidade: +30 min de Direito')).toHaveAccessibleName(/^Penalidade: \+30 min de Direito, 0 min de 30 min/);
+    await expect(page.getByRole('button', { name: /^Penalidade: .*cardio/ })).toHaveCount(0);
+    const qui = await irPara(page, context, '2026-12-31 08:00');
+    await expect(linhaV17(qui, 'Penalidade: 15 min de calistenia')).toHaveAccessibleName(/^Penalidade: 15 min de calistenia, 0 min de 15 min/);
+    await expect(qui.getByRole('button', { name: /^Penalidade: .*cardio/ })).toHaveCount(0);
   });
 
   test('V17-H8 domingo 13/12 (antes da v1.7): a penalidade segue a regra antiga, cardio por missão do corpo', async ({ page }) => {
@@ -167,7 +181,8 @@ test.describe('v1.7: revezamento A/B com reposição e penalidade sorteada', () 
       };
     });
     const antes = await contar();
-    expect(antes).toEqual({ v17: 2, treinoB: 1, treinoA: 1 });
+    // v1.8: o Treino B ganhou nova definição (terça e quinta), então há duas, a da v1.7 e a da v1.8; o que importa é que recarregar não acrescente outra
+    expect(antes).toEqual({ v17: 2, treinoB: 2, treinoA: 1 });
     for (let i = 0; i < 2; i++) {
       await page.reload();
       await expect(page.locator('#conteudo')).toBeVisible();
