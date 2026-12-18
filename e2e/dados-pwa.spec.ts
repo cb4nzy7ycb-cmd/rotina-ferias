@@ -29,7 +29,7 @@ test.describe('Dados', () => {
     await p2.goto('./#/ajustes');
     await p2.locator('input[type=file]').setInputFiles(caminho);
     await p2.getByRole('dialog', { name: 'Importar registros?' }).getByRole('button', { name: 'Importar' }).click();
-    await expect(p2.getByRole('status').filter({ hasText: /registro\(s\) importados/ })).toBeVisible();
+    await expect(p2.getByRole('status').filter({ hasText: /registros? importados?/ })).toBeVisible();
     await p2.goto('./#/hoje');
     await expect(linha(p2, 'Direito')).toHaveAccessibleName(/^Direito, 30 min de 3 h/);
     // importar de novo não duplica

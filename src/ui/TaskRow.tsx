@@ -127,7 +127,7 @@ export function LiveTimer({ titulo, decorrido, feitoMin, metaMin, onPause, onSto
   return (
     <div class={`g-live${inline ? ' g-live--static' : ''}`} role="timer" aria-label={`${titulo} em andamento`}>
       <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-        <span class="t-xs g-muted" style={{ display: 'flex', alignItems: 'center', gap: 6 }}><i class="g-live__dot" aria-hidden="true" />{titulo}</span>
+        <span class="t-xs g-muted" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}><i class="g-live__dot" aria-hidden="true" />{titulo}</span>
         <span class="g-live__time">{decorrido}</span>
         <span class="t-xs g-muted g-num">{metaMin ? `${fmt(feitoMin)} de ${fmt(metaMin)} hoje` : `${fmt(feitoMin)} hoje`}</span>
       </div>

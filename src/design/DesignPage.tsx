@@ -63,7 +63,7 @@ export function DesignPage() {
       <Sec id="cores" title="Cores (papéis)" note="Carmim cheio só como fundo de botão e selo. Texto, ícone, anel e foco em carmim claro.">
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 'var(--s-2)' }}>
           {cores.map(([k, v]) => (
-            <div key={k} class="g-stack" style={{ gap: 4 }}>
+            <div key={k} class="g-stack" style={{ gap: '4px' }}>
               <div style={{ height: 40, borderRadius: 'var(--r-sm)', background: v, border: '1px solid var(--c-border)' }} />
               <span class="t-xs">{k}</span>
               <span class="t-xs g-muted g-mono">{v}</span>

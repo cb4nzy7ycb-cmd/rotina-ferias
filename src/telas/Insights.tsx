@@ -43,7 +43,7 @@ export function Insights() {
       ) : (
         <>
           <div class="g-stats">
-            <StatTile value={fmtMin(totalMissoes)} label="em missões no programa" tone="accent" />
+            <StatTile value={fmtMin(totalMissoes)} label="em missões no programa" />
             <StatTile value={fmtMin(horasSemana)} label={`na semana ${semanaAtual}`} />
             <StatTile value={fmtMin(e.avulsasTotalMin)} label="em avulsas" />
             <StatTile value={`${[...e.dias.values()].filter((d) => d.xpBonus > 0).length}`} label="Missões Diárias completas" />

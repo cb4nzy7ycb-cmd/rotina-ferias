@@ -16,6 +16,17 @@ import { dataCurta, dataNumerica, difDias, fmtMin, nomeDiaSemana, numDia, segund
 import { MISSAO_PENALIDADE, CATEGORIAS } from '../regras/constantes';
 import type { Alvo } from '../dados/tipos';
 
+/** v1.8: a linha de estado do cartão do dia. */
+function linhaDoDia(e: Estado, d: DiaDerivado, leitura: boolean): string {
+  if (leitura) {
+    return d.status === 'passe' ? 'Dia dispensado com passe' : d.status === 'falhou' ? 'Dia não cumprido' : d.status === 'cumprido_com_banco' ? 'Dia cumprido com banco' : 'Dia cumprido';
+  }
+  const faltam = d.programadas - d.cumpridas;
+  const pen = d.penalidade && !d.penalidade.cumprida ? ' · penalidade pendente' : '';
+  const txt = d.passe ? 'Passe de descanso usado' : faltam <= 0 ? 'Missões do dia cumpridas' : faltam === 1 ? 'Falta 1 missão' : `Faltam ${faltam} missões`;
+  return `${txt}${pen} · vira às ${e.viradaDe(somaDias(d.dia, 1))}`;
+}
+
 function estadoNoStrip(e: Estado, dia: string): DiaEstado {
   if (dia < e.programa.inicio || dia > e.programa.fim) return 'antes';
   if (dia === e.hoje) return 'hoje';
@@ -189,6 +200,7 @@ export function Hoje({ dia: param }: { dia?: string }) {
         progresso={d.programadas ? d.cumpridas / d.programadas : 0} cumpridas={d.cumpridas} programadas={d.programadas}
         sequencia={{ dias: e.sequencia.atual, state: e.sequencia.estado }} hardMode passe={!!d.passe} dispensa={!!d.dispensa}
         trilha={Array.from({ length: e.totalDias }, (_, i) => estadoNoStrip(e, somaDias(e.programa.inicio, i)))} trilhaSel={d.n - 1}
+        linha={linhaDoDia(e, d, leitura)}
         onSettings={() => ir('ajustes')} />
       <Semana e={e} dia={dia} />
 
@@ -210,9 +222,9 @@ export function Hoje({ dia: param }: { dia?: string }) {
       )}
 
       <section aria-labelledby="h-missoes" class="g-stack">
-        <div class="a-secao" style={{ marginTop: 'var(--s-1)' }}>
+        <div class="a-secao">
           <h2 id="h-missoes" class="t-label g-muted">Missões do dia</h2>
-          <span class="t-xs g-muted g-num" aria-hidden="true">{d.cumpridas} de {d.programadas}</span>
+          <span class="g-mono t-xs g-muted g-num" aria-hidden="true">{d.cumpridas}/{d.programadas}</span>
         </div>
         {ordenadas.map((m) => (
           <TaskRow key={m.id} {...propsTaskRow(e, m, dia, leitura)}

@@ -43,7 +43,7 @@ export function Regras() {
           <li>Por esforço: leve {r.xpBase.leve}, médio {r.xpBase.medio}, pesado {r.xpBase.pesado}. Cronômetro rende proporcional até a meta; o parcial nunca vale zero.</li>
           <li>Excedente: XP cheio até +50% da meta, metade até +100%, um quarto acima disso.</li>
           <li>Check-in no alvo: 100%, +10% a cada 15 min de antecedência (até +30%). Atraso: 75%, 50%, 25% e 10% em degraus de 15 min; com 60 min, falha.</li>
-          <li>Avulsas: {r.avulsaXpPorMin} XP por minuto, no atributo escolhido, sem cumprir metas.</li>
+          <li>Avulsas: {r.avulsaXpPorMin.toLocaleString('pt-BR')} XP por minuto, no atributo escolhido, sem cumprir metas.</li>
           <li>Ranks: {r.ranks.map((x) => `${x.rank} ${x.xp.toLocaleString('pt-BR')}`).join(' · ')}.</li>
         </ol>
       </SistemaPanel>

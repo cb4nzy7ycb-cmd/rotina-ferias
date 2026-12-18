@@ -52,7 +52,7 @@ export function Perfil() {
       </div>
 
       <div class="g-stats">
-        <StatTile value={`${e.sequencia.atual}`} label={`sequência · recorde ${e.sequencia.recorde}`} tone={e.sequencia.estado === 'risco' ? 'warning' : 'accent'} />
+        <StatTile value={`${e.sequencia.atual}`} label={`sequência · recorde ${e.sequencia.recorde}`} tone={e.sequencia.estado === 'risco' ? 'warning' : undefined} />
         <StatTile value={`${e.passesRestantes}/${e.programa.passes}`} label="passes de descanso" />
         <StatTile value={`${cumpridos}/${diasFechados.length}`} label="dias cumpridos" tone={cumpridos === diasFechados.length ? 'success' : undefined} />
         <StatTile value={e.antesDoInicio ? '0' : `${e.diaDoPrograma}/${e.totalDias}`} label="dia do programa" />

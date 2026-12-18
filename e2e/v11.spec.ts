@@ -33,7 +33,7 @@ test.describe('Treino em casa (v1.1)', () => {
     await fecharPainel(page);
     await fecharTitulos(page);
     await expect(page.getByRole('heading', { name: 'Calistenia' })).toBeVisible();
-    await expect(page.getByText(/treino\(s\) na academia e \d+ em casa já contam/)).toBeVisible();
+    await expect(page.getByText(/treinos? na academia e \d+ em casa já contam/)).toBeVisible();
   });
 });
 

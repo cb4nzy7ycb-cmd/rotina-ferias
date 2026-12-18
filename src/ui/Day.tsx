@@ -12,7 +12,7 @@ export function StreakBadge({ dias, state, size = 18 }: { dias: number; state: S
   );
 }
 
-export function DayHeader({ dia, total, semana, semanas, data, progresso, cumpridas, programadas, sequencia, hardMode, passe, dispensa, trilha, trilhaSel, onSettings }: {
+export function DayHeader({ dia, total, semana, semanas, data, progresso, cumpridas, programadas, sequencia, hardMode, passe, dispensa, trilha, trilhaSel, linha, onSettings }: {
   dia: number; total: number; semana: number; semanas: number; data: string;
   progresso: number; cumpridas: number; programadas: number;
   sequencia: { dias: number; state: StreakState }; hardMode?: boolean; passe?: boolean;
@@ -22,6 +22,8 @@ export function DayHeader({ dia, total, semana, semanas, data, progresso, cumpri
   trilha?: DiaEstado[];
   /** Índice do dia mostrado na trilha (dia passado aberto em leitura). */
   trilhaSel?: number;
+  /** v1.8: o que falta no dia, em uma linha (ou o desfecho de um dia passado). */
+  linha?: string;
   onSettings?: () => void;
 }) {
   const feitos = trilha?.filter((x) => x === 'cumprido' || x === 'passe').length ?? 0;
@@ -48,7 +50,7 @@ export function DayHeader({ dia, total, semana, semanas, data, progresso, cumpri
             <span class="g-sr">Dia {dia} de {total}</span>
             <span aria-hidden="true"><span class="g-hero__dia">Dia</span>{dia}<span class="g-hero__total">/{total}</span></span>
           </h1>
-          <ProgressRing value={progresso} size={92} stroke={6} label={`${cumpridas} de ${programadas} missões cumpridas`}>
+          <ProgressRing value={progresso} size={104} stroke={7} label={`${cumpridas} de ${programadas} missões cumpridas`}>
             <span class="g-num g-ring__count">{cumpridas}<span class="g-muted">/{programadas}</span></span>
           </ProgressRing>
         </div>
@@ -57,6 +59,7 @@ export function DayHeader({ dia, total, semana, semanas, data, progresso, cumpri
             {trilha.map((x, i) => <i key={i} data-e={x} data-sel={i === trilhaSel && x !== 'hoje' ? 'true' : undefined} />)}
           </div>
         )}
+        {linha && <p class="g-hero__linha">{linha}</p>}
       </div>
     </header>
   );
@@ -87,7 +90,7 @@ export function DayStrip({ dias, selecionado, onSelect }: { dias: DiaStrip[]; se
           aria-label={`${d.dow} ${d.num}, ${NOME[d.estado]}`} onClick={() => onSelect(d.iso)}>
           <span class="g-strip__dow" aria-hidden="true">{d.dow} </span>
           <span class="g-strip__num" aria-hidden="true">{d.num}</span>
-          <span class="g-strip__mark" aria-hidden="true">{d.estado === 'hoje' ? <i style={{ width: 5, height: 5, borderRadius: '50%', background: 'var(--c-accent-strong)', display: 'block' }} /> : MARK[d.estado]}</span>
+          <span class="g-strip__mark" aria-hidden="true">{d.estado === 'hoje' ? <i class="g-strip__hoje" /> : MARK[d.estado]}</span>
         </button>
       ))}
     </nav>

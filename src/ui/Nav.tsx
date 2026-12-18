@@ -37,7 +37,7 @@ export function WeekBars({ semanas, meta, titulo }: { semanas: { rotulo: string;
     <figure style={{ margin: 0 }}>
       <svg class="g-chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={titulo}>
         {[0, max / 2, max].map((v) => <line key={`g${v}`} class="g-chart__grid" x1={pad.l} x2={W - pad.r} y1={y(v)} y2={y(v)} />)}
-        {[0, max / 2, max].map((v) => <text key={v} class="g-chart__axis" x={0} y={y(v) + 4}>{Math.round(v)}h</text>)}
+        {[0, max / 2, max].map((v) => <text key={v} class="g-chart__axis" x={0} y={y(v) + 4}>{Math.round(v)} h</text>)}
         {semanas.map((s, i) => {
           const w = Math.min(bw * 0.64, 40), x = pad.l + i * bw + (bw - w) / 2;
           return (
@@ -54,7 +54,7 @@ export function WeekBars({ semanas, meta, titulo }: { semanas: { rotulo: string;
       <figcaption class="g-legend" style={{ marginTop: 'var(--s-2)' }}>
         <span><i style={{ background: 'var(--c-accent-strong)' }} />Missões, semana atual</span>
         {semanas.length > 1 && <span><i style={{ background: 'var(--c-text)', opacity: 0.55 }} />Semanas anteriores</span>}
-        <span><i style={{ background: 'var(--c-text-muted)', opacity: 0.35 }} />Avulsas</span>
+        <span><i style={{ background: 'var(--c-text-muted)', opacity: 0.6 }} />Avulsas</span>
         <span><i style={{ background: 'none', borderTop: '2px dashed var(--c-text-muted)', height: 0 }} />Meta</span>
       </figcaption>
       <table class="g-sr">
@@ -95,13 +95,13 @@ export function TimeChart({ pontos, de, ate, alvo, titulo }: {
         <line class="g-chart__goal" x1={pad.l} x2={W - pad.r} y1={y(alvo)} y2={y(alvo)} />
         {segs.map((d) => <path key={d} d={d} fill="none" stroke="rgba(245,242,237,.28)" stroke-width={1.5} />)}
         {pontos.map((p, i) => p.min == null ? null : (
-          <circle key={i} cx={x(i)} cy={y(p.min)} r={pontos.length > 40 ? 2 : 3} fill={p.min <= alvo ? 'var(--c-success)' : 'var(--c-accent-strong)'} />
+          <circle key={i} cx={x(i)} cy={y(p.min)} r={pontos.length > 40 ? 2 : 3} fill={p.min <= alvo ? 'var(--c-success)' : 'var(--c-danger)'} />
         ))}
         {pontos.map((p, i) => (i % passo === 0 ? <text key={`r${i}`} class="g-chart__axis" x={x(i)} y={H - 3} text-anchor="middle">{p.rotulo}</text> : null))}
       </svg>
       <figcaption class="g-legend" style={{ marginTop: 'var(--s-2)' }}>
         <span><i style={{ background: 'var(--c-success)' }} />No alvo ou antes</span>
-        <span><i style={{ background: 'var(--c-accent-strong)' }} />Depois do alvo</span>
+        <span><i style={{ background: 'var(--c-danger)' }} />Depois do alvo</span>
         <span><i style={{ background: 'none', borderTop: '2px dashed var(--c-text-muted)', height: 0 }} />Alvo {hh(alvo)}</span>
       </figcaption>
       <table class="g-sr">

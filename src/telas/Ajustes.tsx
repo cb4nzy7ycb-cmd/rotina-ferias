@@ -202,7 +202,7 @@ export function Ajustes() {
       <ul class="g-list g-card" style={{ padding: '0 var(--s-3)' }}>
         <li><button type="button" class="g-list__item" onClick={() => ir('regras')}><ShieldAlert size={20} aria-hidden="true" /><span>Regras do Hard Mode<small>sempre ativo</small></span><ChevronRight size={18} aria-hidden="true" /></button></li>
       </ul>
-      <p class="t-xs g-muted" style={{ margin: 0, textAlign: 'center' }}>Gradus v1.1 · {MODO.demo ? `demonstração (${MODO.demo})` : 'dados neste aparelho'}</p>
+      <p class="t-xs g-muted" style={{ margin: 0, textAlign: 'center' }}>Gradus v1.8 · {MODO.demo ? `demonstração (${MODO.demo})` : 'dados neste aparelho'}</p>
     </div>
   );
 }

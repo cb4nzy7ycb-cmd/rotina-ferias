@@ -97,7 +97,7 @@ test.describe('Sync com o GitHub', () => {
 
     await abrirReal(page, '2026-12-18 19:40');
     await fecharPainel(page);
-    await configurar(page, /Acesso ok: repositório privado, leitura e escrita\. \d+ registro\(s\) trazidos do GitHub\./);
+    await configurar(page, /Acesso ok: repositório privado, leitura e escrita\. \d+ registros? trazidos? do GitHub\./);
     // o XP restaurado sobe de nível e de rank: uma celebração só, com o valor final
     const cel = page.getByRole('dialog', { name: /^(Nível \d+|Rank [A-S])$/ });
     await expect(cel).toHaveAccessibleName('Rank D');
